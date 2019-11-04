@@ -70,12 +70,11 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_enqueue_style( 'cfmsync-bootstrap' );
 				wp_enqueue_style( 'cfmsync-google-fonts' );
 				wp_enqueue_style( 'cfmsync-font-awesome' );
+				wp_enqueue_script( 'cfmsync-clipboard' );
 
 				wp_enqueue_script( 'bootstrap-js', CFMH_URL . 'vendor/bootstrap/bootstrap.bundle.min.js', array(), '4.3.1', false );
 				
-				if ( ! class_exists( 'PW_Admin_UI' ) ) :
-					wp_enqueue_script( 'clipboard' );
-				endif;
+				wp_register_script( 'cfmsync-clipboard', CFMH_URL . 'vendor/clipboard/clipboard.min.js', array( 'jquery' ), '2.0.0', true );
 
 				wp_register_style( 'cfmsync', CFMH_URL . 'captivate-sync-assets/css/admin.css', array(), CFMH_VERSION, 'all' );
 
