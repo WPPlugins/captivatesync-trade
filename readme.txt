@@ -1,0 +1,51 @@
+=== Captivate Sync plugin ===
+Contributors: Kieran McKeefery, Mark Asquith, Captivate Audio Ltd
+Tags: podcast, podcasting, podcaster, itunes, captivate, CaptivateFM, powerpress, blubrry, Buzzsprout, Libsyn
+Requires at least: 4.8.0
+Tested up to: 4.8.0
+Stable tag: 1.0.1
+
+Captivate Sync™ will help you to publish and manage your podcasts from your WordPress dashboard. Sync your existing shows to your WordPress account, Captivate Sync™ automatically includes each episode’s podcast player and gives you the option to completely map your show to a page of your choice.
+
+== Description ==
+
+Captivate Sync™ will help you to publish and manage your podcasts from your WordPress dashboard. Sync your existing shows to your WordPress account, Captivate Sync™ automatically includes each episode’s podcast player and gives you the option to completely map your show to a page of your choice.
+
+*Captivate Sync™ is maintained and developed by the team at [Captivate Audio Ltd](https://www.captivate.fm), which is built by the (Rebel Base Media)[https://www.rebelbasemedia.io] team. We’re podcasters, too. Captivate.fm is the world’s only growth-oriented podcast host™.*
+
+
+= Do you need help? =
+
+* Login to your Captivate dashboard (https://my.captivate.fm/) or visit the Captivate help section (https://help.captivate.fm)
+
+== Frequently Asked Questions ==
+
+ = Do I need a Captivate podcast hosting account to use Captivate Sync™? =
+Yes, you need a Captivate account, you can either be part of another show’s team or manage your own paid for account.
+
+== Installation ==
+To install Captivate Sync™ manually, please follow these steps:
+1. Copy the directory from the zip file you have downloaded into the /wp-content/plugins/ folder.
+2. Activate the “Captivate Sync™” plugin in your Plugin Management page.
+3. Authenticate your Captivate Sync™ plugin by going to the **Captivate Sync™** > **Authentication** page.
+4. Once authenticated, go to **Captivate Sync™** > **My Shows** and select the shows from your Captivate account that you would like to sync to your website.
+
+== Screenshots ==
+1. Edit/Publish episodes from your website.
+2. List of your episodes that are synced to your website.
+
+== Changelog ==
+
+= 1.0.1 =
+* Released on 04/11/2019
+* Changes to WordPress assets and minor change.
+
+= 1.0.0 =
+* Released on 27/10/2019
+* Initial release of Captivate Sync™
+
+== Support ==
+ https://help.captivate.fm
+
+== Twitter ==
+ http://twitter.com/captivateaudio

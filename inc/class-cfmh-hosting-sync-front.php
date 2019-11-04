@@ -1,0 +1,233 @@
+<?php
+/**
+ * User for front-end output/data
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
+
+	/**
+	 * Hosting Sync Front class
+	 *
+	 * @since 1.0
+	 */
+	class CFMH_Hosting_Sync_Front {
+
+		static $page_id = 0;
+
+		/**
+		 * Index page
+		 *
+		 * @since 1.0
+		 * @param string $query  Query to search.
+		 * @return query_set
+		 */
+		public static function index_page( $query ) {
+
+			self::$page_id = $query->queried_object_id;
+
+			$shows       = cfm_get_shows();
+			$index_pages = array();
+
+			if ( ! empty( $shows ) ) {
+				foreach ( $shows as $show ) {
+					if ( '' != $show['index_page'] ) {
+						$index_pages[ $show['index_page'] ] = $show['id'];
+					}
+				}
+			}
+			$queried_object_id = $query->queried_object_id; // current page id.
+
+			if ( array_key_exists( $queried_object_id, $index_pages ) && $query->is_main_query() ) {
+
+				add_filter( 'template_include', 'portfolio_page_template', 99 );
+
+				/**
+				 * Index page
+				 *
+				 * @since 1.0
+				 * @param string $template  Template for index.
+				 * @return new template
+				 */
+				function portfolio_page_template( $template ) {
+
+					$new_template = locate_template( array( 'index.php' ) );
+					if ( '' != $new_template ) {
+						return $new_template;
+					}
+
+				}
+
+				$show_id = $index_pages[ $queried_object_id ];
+
+				$queried_object_id = $query->queried_object_id;
+
+				add_filter( 'pre_option_page_for_posts', array( 'CFMH_Hosting_Sync_Front', 'pre_option_page_for_posts_function' ) );
+				add_filter( 'pre_option_show_on_front', array( 'CFMH_Hosting_Sync_Front', 'pre_option_show_on_front_function' ) );
+
+				$query->set( 'post_type', 'captivate_podcast' );
+				$query->is_singular = false;
+				$query->is_page     = true;
+
+				$query->set( 'meta_key', 'cfm_show_id' );
+				$query->set( 'meta_value', $show_id );
+
+			}
+
+		}
+
+		/**
+		 * Page for posts
+		 *
+		 * @since 1.0
+		 * @return int
+		 */
+		public static function pre_option_page_for_posts_function() {
+			return self::$page_id;
+		}
+
+		/**
+		 * Page for front
+		 *
+		 * @since 1.0
+		 * @return string
+		 */
+		public static function pre_option_show_on_front_function() {
+			return 'page';
+		}
+
+		/**
+		 * Rewrite captivate_podcast slug
+		 *
+		 * @since 1.0
+		 * @param array  $args  Arguements.
+		 * @param string $post_type  Post type.
+		 * @return array
+		 */
+		public static function register_post_type_args( $args, $post_type ) {
+
+			if ( 'captivate_podcast' === $post_type ) {
+
+				$post_slug = basename( parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH ) );
+				$post_id   = ( $post = get_page_by_path( $post_slug, OBJECT, 'captivate_podcast' ) ) ? $post->ID : 0;
+
+				$cfm_show_id = get_post_meta( $post_id, 'cfm_show_id', true );
+
+				$args['rewrite']['slug'] = cfm_get_show_page( $cfm_show_id, 'slug' );
+
+				if ( ! is_admin() ) {
+					flush_rewrite_rules();
+				}
+			}
+
+			return $args;
+		}
+
+		/**
+		 * Modify content output
+		 *
+		 * @since 1.0
+		 * @param string $content  Contents.
+		 * @return string
+		 */
+		public static function content_filter( $content ) {
+
+			$output    = '';
+			$page_id   = self::$page_id;
+			$post_id   = get_the_ID();
+			$post_type = get_post_type( $post_id );
+
+			if ( 'captivate_podcast' == $post_type ) {
+
+				global $wpdb;
+				$table_name     = $wpdb->prefix . 'cfm_shows';
+				$page_show_id   = $wpdb->get_row( $wpdb->prepare( "SELECT show_id FROM $table_name WHERE cfm_option = %s AND cfm_value = %s", 'index_page', $page_id ) );
+				$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
+
+				$index_page = null !== $page_show_id ? cfm_get_show_info( $page_show_id->show_id, 'index_page' ) : 0;
+
+				if ( $page_id === (int) $index_page && ! class_exists( 'PWFT' ) ) {
+					$output .= '<h2 class="entry-title"><a href="' . get_permalink() . '" rel="bookmark">' . get_the_title() . '</a></h2>';
+				}
+
+				$output .= '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
+
+				$output .= $content;
+
+				if ( $page_id === (int) $index_page && ! class_exists( 'PWFT' ) ) {
+					$output .= '<a href="' . get_permalink() . '" rel="bookmark">Listen to this episode</a></h2>';
+				}
+			} else {
+				$output = $content;
+			}
+
+			return $output;
+		}
+
+		/**
+		 * Edit post link
+		 *
+		 * @since 1.0
+		 * @param string $link Link for episode.
+		 * @return string
+		 */
+		public static function edit_post_link( $link ) {
+			global $post;
+			$post_id     = $post->ID;
+			$cfm_show_id = get_post_meta( $post_id, 'cfm_show_id', true );
+
+			$captivate_edit_link = '<a class="post-edit-link" href="' . esc_url( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . $cfm_show_id . '&eid=' . $post_id ) ) . '">Edit <span class="screen-reader-text">' . $post->post_title . '</span></a>';
+
+			return ( 'captivate_podcast' === get_post_type() ) ? $captivate_edit_link : $link;
+		}
+
+		/**
+		 * Add twitter card
+		 *
+		 * @since 1.0
+		 * @return string
+		 */
+		public static function add_twitter_card() {
+
+			if ( is_singular( 'captivate_podcast' ) ) {
+
+				global $post;
+				$post_id = $post->ID;
+
+				$cfm_episode_id        = get_post_meta( $post_id, 'cfm_episode_id', true );
+				$cfm_episode_title     = get_the_title( $post_id );
+				$cfm_episode_shownotes = cfm_limit_characters( get_post_meta( $post_id, 'cfm_episode_shownotes', true ), 140, '' );
+				$cfm_episode_artwork   = get_post_meta( $post_id, 'cfm_episode_artwork', true );
+
+				echo '	<meta property="twitter:card" content="player" />' . "\n";
+				echo '	<meta property="twitter:player" content="https://player.captivate.fm/' . esc_url( $cfm_episode_id ) . '/twitter/">' . "\n";
+				echo '	<meta name="twitter:player:width" content="540">' . "\n";
+				echo '	<meta name="twitter:player:height" content="177">' . "\n";
+				echo '	<meta property="twitter:title" content="' . esc_attr( $cfm_episode_title ) . '">' . "\n";
+				echo '	<meta property="twitter:description" content="' . esc_attr( $cfm_episode_shownotes ) . '">' . "\n";
+				echo '	<meta property="twitter:site" content="@CaptivateAudio">' . "\n";
+				echo '	<meta property="twitter:image" content="' . esc_attr( $cfm_episode_artwork ) . '" />' . "\n";
+
+			}
+
+		}
+
+		/**
+		 * Add show feed rss
+		 *
+		 * @since 1.0
+		 * @return string
+		 */
+		public static function add_show_feed_rss() {
+			$shows = cfm_get_shows();
+			if ( 1 == count( $shows ) ) {
+				echo '<link rel="alternate" type="application/rss+xml" title="RSS feed for ' . esc_attr( $shows[0]['title'] ) . '" href="' . esc_url( $shows[0]['feed_url'] ) . '" />' . "\n";
+			}
+		}
+
+	}
+
+endif;

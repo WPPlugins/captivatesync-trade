@@ -1,0 +1,440 @@
+<?php
+/**
+ * Used to process publish and edit episode
+ */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
+
+	set_time_limit( 0 );
+
+	/**
+	 * Hosting Publish Episode class
+	 *
+	 * @since 1.0
+	 */
+	class CFMH_Hosting_Publish_Episode {
+
+		/**
+		 * Save episode
+		 *
+		 * @since 1.0
+		 * @return void
+		 */
+		public static function publish_episode_save() {
+
+			if ( ! isset( $_POST['_sec'] ) || ! wp_verify_nonce( $_POST['_sec'], '_sec_action' ) ) {
+
+				wp_die( __( "Cheatin' uh?" ) );
+				exit;
+			} else {
+
+				$episode_info = array();
+				$response    = '0';
+				$errors      = 0;
+
+				if ( isset( $_POST['show_id'] ) ) {
+
+					// required fields.
+					if ( '' == $_POST['media_id'] ) {
+						++$errors; }
+					if ( '' == $_POST['post_title'] ) {
+						++$errors; }
+					if ( '' == $_POST['post_content'] || '<p><br></p>' == $_POST['post_content'] ) {
+						++$errors; }
+
+					$itunes_title = isset( $_POST['itunesTitle'] ) ? sanitize_text_field( wp_unslash( $_POST['itunesTitle'] ) ) : '';
+					$post_title   = isset( $_POST['post_title'] ) ? sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) : '';
+
+					if ( $post_title != $itunes_title && '' != $itunes_title ) {
+						$itunes_title = $itunes_title;
+					} else {
+						$itunes_title = $post_title;
+					}
+
+					// Post data.
+					$post_author = isset( $_POST['post_author'] ) ? sanitize_text_field( wp_unslash( $_POST['post_author'] ) ) : get_current_user_id();
+					
+					$post_data = array(
+						'post_title'   => sanitize_text_field( wp_unslash( $post_title ) ),
+						'post_content' => wp_filter_post_kses( $_POST['post_content'] ),
+						'post_author'  => (int) $post_author,
+						'post_type'    => 'captivate_podcast',
+					);
+
+					$post_id = isset( $_POST['post_id'] ) ? $_POST['post_id'] : '';
+					if ( isset( $_POST['episode_update'] ) && '' != $post_id ) {
+						$post_data['ID'] = $post_id;
+					}
+					
+					// Post date and status.
+					$post_datetime = sanitize_text_field( wp_unslash( $_POST['publish_date'] ) ) . ' ' . sanitize_text_field( wp_unslash( $_POST['publish_time'] ) );
+					$post_datetime = date( 'Y-m-d H:i:s', strtotime( $post_datetime ) );
+
+					$current_date      = new DateTime();
+					$post_date_publish = new DateTime( $post_datetime );
+					if ( $post_date_publish > $current_date ) {
+						$post_data['post_status'] = 'future';
+					} else {
+						$post_data['post_status'] = 'publish';
+					}
+					if ( isset( $_POST['episode_draft'] ) ) {
+						$post_data['post_status'] = 'draft';
+					}
+
+					if ( isset( $_POST['new_post_name'] ) ) {
+						$post_data['post_name'] = sanitize_title( wp_unslash( $_POST['new_post_name'] ) );
+					}
+
+					$post_data['post_date']     = $post_datetime;
+					$post_data['post_date_gmt'] = $post_datetime;
+
+					// Insert the post into the database if no error.
+					if ( $errors > 0 ) {
+						if ( ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) && '' != $post_id ) {
+							wp_redirect( esc_url( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=1" ) ) );
+						} else {
+							wp_redirect( esc_url( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=1' ) ) );
+						}
+					} else {
+						
+						$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
+
+						if ( ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) && '' != $post_id ) {
+							wp_update_post( $post_data );
+							$episode_info['episodes_id'] = $cfm_episode_id;
+						} else {
+							$post_id = wp_insert_post( $post_data );
+						}
+
+						// episode categories.
+						if ( isset( $_POST['tax_input']['captivate_category'] ) ) {
+							$captivate_categories 	= wp_unslash( $_POST['tax_input']['captivate_category'] );
+							$selected_categories	= array();
+				
+							if ( is_array( $captivate_categories ) && ! empty( $captivate_categories ) ) {
+								foreach ( $captivate_categories as $id ) {
+									$selected_categories[] = sanitize_text_field( $id );
+								}
+							}
+							
+							if ( ! empty( $selected_categories ) ) {
+								wp_set_post_terms( $post_id, $selected_categories, 'captivate_category', false );
+							}
+						}
+
+						// episode tags.
+						if ( isset( $_POST['tax_input']['captivate_tag'] ) ) {
+							$captivate_tags = wp_unslash( $_POST['tax_input']['captivate_tag'] );
+							if ( ! empty( $captivate_tags ) ) {
+								$tags = array();
+								foreach ( $captivate_tags as $tag ) {
+									$tags[] = (int) sanitize_text_field( $tag );
+								}
+								wp_set_post_terms( $post_id, $tags, 'captivate_tag', false );
+							}
+						}
+
+						// show id.
+						$episode_info['shows_id'] = sanitize_text_field( wp_unslash( $_POST['show_id'] ) );
+						update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
+
+						// iTunes title.
+						$episode_info['itunes_title'] = $itunes_title;
+						update_post_meta( $post_id, 'cfm_episode_itunes_title', $itunes_title );
+
+						// Artwork.
+						$image_url = '';
+						if ( 0 != $_FILES['episode_artwork']['size'] ) {
+
+							// insert attachment and set as featured image.
+							$thumbnail_field = 'episode_artwork';
+							foreach ( $_FILES as $file => $array ) {
+								$attachment_id = cfm_insert_attachment( $file, $post_id, $thumbnail_field );
+							}
+
+							// Episode artwork.
+							$image_url = wp_get_attachment_image_src( $attachment_id, 'full' );
+							$image_url = $image_url[0];
+						} else {
+							$image_url = cfm_get_show_info( $_POST['show_id'], 'artwork' );
+						}
+
+						$episode_info['episode_art'] = $image_url;
+						update_post_meta( $post_id, 'cfm_episode_artwork', $image_url );
+
+						// Featured image.
+						if ( isset( $_POST['featured_image'] ) && '' != $_POST['featured_image'] ) {
+							$image_id = sanitize_text_field( wp_unslash( $_POST['featured_image'] ) );
+
+							// set as featured image.
+							update_post_meta( $post_id, '_thumbnail_id', $image_id );
+						}
+
+						// remove featured image.
+						if ( '0' == $_POST['featured_image'] ) {
+							delete_post_meta( $post_id, '_thumbnail_id' );
+						}
+
+						// Episode subtitle.
+						$episode_info['itunes_subtitle'] = sanitize_text_field( wp_unslash( $_POST['itunesSubtitle'] ) );
+						update_post_meta( $post_id, 'cfm_episode_itunes_subtitle', sanitize_text_field( wp_unslash( $_POST['itunesSubtitle'] ) ) );
+
+						// Episode season.
+						$episode_info['episode_season'] = sanitize_text_field( $_POST['itunesEpisodeSeason'] );
+						update_post_meta( $post_id, 'cfm_episode_itunes_season', sanitize_text_field( wp_unslash( $_POST['itunesEpisodeSeason'] ) ) );
+
+						// Episode number.
+						$episode_info['episode_number'] = sanitize_text_field( $_POST['itunesEpisodeNumber'] );
+						update_post_meta( $post_id, 'cfm_episode_itunes_number', sanitize_text_field( wp_unslash( $_POST['itunesEpisodeNumber'] ) ) );
+
+						// Episode type.
+						$episode_info['episode_type'] = sanitize_text_field( $_POST['itunesEpisodeType'] );
+						update_post_meta( $post_id, 'cfm_episode_itunes_type', sanitize_text_field( wp_unslash( $_POST['itunesEpisodeType'] ) ) );
+
+						// Episode explicit.
+						$episode_info['explicit'] = sanitize_text_field( $_POST['itunesExplicit'] );
+						update_post_meta( $post_id, 'cfm_episode_itunes_explicit', sanitize_text_field( wp_unslash( $_POST['itunesExplicit'] ) ) );
+
+						// Donation link.
+						$episode_info['donation_link'] = sanitize_text_field( $_POST['donationLink'] );
+						update_post_meta( $post_id, 'cfm_episode_donation_link', sanitize_text_field( wp_unslash( $_POST['donationLink'] ) ) );
+
+						// Donation label.
+						$episode_info['donation_label'] = sanitize_text_field( $_POST['donationLabel'] );
+						update_post_meta( $post_id, 'cfm_episode_donation_label', sanitize_text_field( wp_unslash( $_POST['donationLabel'] ) ) );
+
+						// Episode summary.
+						if ( isset( $_POST['itunesSummary'] ) ) {
+							$episode_info['summary'] = sanitize_text_field( $_POST['itunesSummary'] );
+							update_post_meta( $post_id, 'cfm_episode_itunes_summary', wp_filter_post_kses( $_POST['itunesSummary'] ) );
+						} else {
+							$episode_info['summary'] = wp_filter_post_kses( $_POST['post_content'] );
+							update_post_meta( $post_id, 'cfm_episode_itunes_summary', wp_filter_post_kses( $_POST['post_content'] ) );
+						}
+
+						// Audio file.
+						if ( isset( $_POST['media_id'] ) ) {
+							$episode_info['media_id'] = sanitize_text_field( wp_unslash( $_POST['media_id'] ) );
+							update_post_meta( $post_id, 'cfm_episode_media_id', sanitize_text_field( wp_unslash( $_POST['media_id'] ) ) );
+						}
+
+						if ( isset( $_POST['media_url'] ) ) {
+
+							$media_info = array( 'duration' => sanitize_text_field( wp_unslash( $_POST['media_duration'] ) ) );
+
+							$enclosure = sanitize_text_field( $_POST['media_url'] ) . "\n" . sanitize_text_field( wp_unslash( $_POST['media_size'] ) ) . "\n" . sanitize_text_field( wp_unslash( $_POST['media_type'] ) ) . "\n" . serialize( $media_info );
+							update_post_meta( $post_id, 'enclosure', $enclosure );
+							update_post_meta( $post_id, 'cfm_episode_media_url', sanitize_text_field( wp_unslash( $_POST['media_url'] ) ) );
+						} else {
+
+							update_post_meta( $post_id, 'cfm_episode_media_url', '' );
+						}
+
+						$episode_info['title']     = $itunes_title;
+						$episode_info['shownotes'] = wp_filter_post_kses( $_POST['post_content'] );
+						$episode_info['date']      = $post_datetime;
+
+						if ( $cfm_episode_id && ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) ) {
+							
+							$response = wp_remote_request(
+								CFMH_API_URL . '/episodes/' . $cfm_episode_id,
+								array(
+									'body'    => $episode_info,
+									'method'  => 'PUT',
+									'headers' => array(
+										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+									),
+								)
+							);
+							
+							if ( ! is_wp_error( $response ) && 'Unauthorized' !== $response['body'] && is_array( $response ) ) {
+								
+								$body = json_decode( $response['body'] );
+								
+								if ( 403 == $response['response']['code'] ) {
+									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=4" ) );
+								}
+
+								if ( isset( $body->success ) ) {
+									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=3" ) );
+								}
+								
+							} else {
+								var_dump("HERE");
+								die();
+								// api error
+								wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=6" ) );
+							}
+							
+						} else {
+
+							$response = wp_remote_post(
+								CFMH_API_URL . '/episodes',
+								array(
+									'body'    => $episode_info,
+									'headers' => array(
+										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+									),
+								)
+							);
+							
+							if ( ! is_wp_error( $response ) && 'Unauthorized' !== $response['body'] && is_array( $response ) ) {
+								if ( 403 == $response['response']['code'] ) {
+									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=4' ) );
+								}
+
+								$body = json_decode( $response['body'] );
+
+								if ( isset( $body->success ) && $body->record ) {
+									update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
+									update_post_meta( $post_id, 'cfm_episode_id', $body->record->id );
+
+									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=2" ) );
+								} else {
+									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=6" ) );
+								}
+							} else {
+								wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=6" ) );
+							}
+							
+						}
+					}
+				} else {
+					wp_redirect( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=5' ) );
+				}
+			}
+
+		}
+
+		/**
+		 * Featured image preview
+		 *
+		 * @since 1.0
+		 * @return array
+		 */
+		public static function featured_image_preview() {
+			if ( isset( $_POST['id'] ) ) {
+				$image_id  = sanitize_text_field( wp_unslash( $_POST['id'] ) );
+				$image_url = wp_get_attachment_image_src( $image_id, array( '400', '400' ), true );
+				$image_url = $image_url[0];
+
+				$data = array(
+					'image' => $image_url,
+				);
+
+				wp_send_json_success( $data );
+			} else {
+				wp_send_json_error();
+			}
+
+			wp_die();
+		}
+
+		/**
+		 * Add category
+		 *
+		 * @since 1.0
+		 * @return json
+		 */
+		public static function add_webcategory() {
+
+			$output = '';
+
+			if ( ! isset( $_POST['_nonce'] ) || ! wp_verify_nonce( $_POST['_nonce'], '_cfm_nonce' ) ) {
+				$output = 'error';
+			} else {
+
+				$parent   = isset( $_POST['category_parent'] ) ? sanitize_text_field( wp_unslash( $_POST['category_parent'] ) ) : '';
+				$category = isset( $_POST['category'] ) ? sanitize_text_field( wp_unslash( $_POST['category'] ) ) : '';
+
+				if ( ! empty( $category ) ) :
+
+					$json = array();
+
+					$inserted_cat = wp_insert_term( $category, 'captivate_category', array( 'parent' => $parent ) );
+
+					$term = get_term_by( 'id', $inserted_cat['term_id'], 'captivate_category' );
+
+					$json['cat_checklist'] = '<li id="captivate_category-' . esc_attr( $inserted_cat['term_id'] ) . '"><label class="selectit"><input value="' . esc_attr( $inserted_cat['term_id'] ) . '" type="checkbox" name="tax_input[captivate_category][]" id="in-captivate_category-' . esc_attr( $inserted_cat['term_id'] ) . '" checked="checked">' . esc_html( $term->name ) . '</label></li>';
+
+					$args = array(
+						'show_option_all'   => '',
+						'show_option_none'  => '— Parent Category —',
+						'option_none_value' => '-1',
+						'orderby'           => 'name',
+						'order'             => 'ASC',
+						'show_count'        => 0,
+						'hide_empty'        => 0,
+						'child_of'          => 0,
+						'exclude'           => '',
+						'include'           => '',
+						'echo'              => 0,
+						'selected'          => 0,
+						'hierarchical'      => 1,
+						'name'              => 'category_parent',
+						'id'                => '',
+						'class'             => 'form-control',
+						'depth'             => 0,
+						'tab_index'         => 0,
+						'taxonomy'          => 'captivate_category',
+						'hide_if_empty'     => false,
+						'value_field'       => 'term_id',
+					);
+
+					$json['cat_parent'] = wp_dropdown_categories( $args );
+
+					if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && strtolower( $_SERVER['HTTP_X_REQUESTED_WITH'] ) == 'xmlhttprequest' ) {
+						$output = json_encode( $json );
+					} else {
+						$output = 'error';
+					}
+
+				endif;
+
+			}
+
+			echo $output;
+
+			wp_die();
+		}
+
+		/**
+		 * Add tags
+		 *
+		 * @since 1.0
+		 * @return string
+		 */
+		public static function add_tags() {
+
+			if ( ! isset( $_POST['_nonce'] ) || ! wp_verify_nonce( $_POST['_nonce'], '_cfm_nonce' ) ) {
+				echo 'error';
+			} else {
+
+				$tags = isset( $_POST['tags'] ) ? sanitize_text_field( wp_unslash( $_POST['tags'] ) ) : array();
+
+				if ( ! empty( $tags ) ) :
+
+					$separated_tags = explode( ',', $tags );
+
+					foreach ( $separated_tags as $tag ) {
+						$inserted_tag = wp_insert_term( $tag, 'captivate_tag' ); // optional insert without saving the post.
+
+						$term = get_term_by( 'id', $inserted_tag['term_id'], 'captivate_tag' );
+
+						echo '<li id="captivate_tag-' . esc_attr( $inserted_tag['term_id'] ) . '"><label class="selectit"><input value="' . esc_attr( $inserted_tag['term_id'] ) . '" type="checkbox" name="tax_input[captivate_tag][]" id="in-captivate_tag-' . esc_attr( $inserted_tag['term_id'] ) . '" checked="checked">' . esc_html( $term->name ) . '</label></li>';
+					}
+
+				endif;
+
+			}
+
+			wp_die();
+		}
+
+	}
+
+endif;

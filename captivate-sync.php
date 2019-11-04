@@ -1,0 +1,289 @@
+<?php
+ /**
+ Plugin Name:  CaptivateSync &trade;
+ Plugin URI:   https://captivate.fm/sync
+ Description:  Captivate.fm hosting plugin to enable sync from Captivate to WordPress
+ Version:      1.0.1
+ Author:       Captivate Audio Ltd
+ Author URI:   https://www.captivate.fm
+ **/
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
+}
+
+if ( ! defined( 'CFMH' ) ) {
+	define( 'CFMH', plugin_dir_path( __FILE__ ) );
+}
+
+if ( ! defined( 'CFMH_URL' ) ) {
+	define( 'CFMH_URL', plugin_dir_url( __FILE__ ) );
+}
+
+if ( ! defined( 'CFMH_VERSION' ) ) {
+	define( 'CFMH_VERSION', '1.0.1' );
+}
+
+if ( ! defined( 'CFMH_API_URL' ) ) {
+	define( 'CFMH_API_URL', 'https://api.captivate.fm' );
+}
+
+if ( ! defined( 'CFMH_WP_ERROR' ) ) {
+	define( 'CFMH_WP_ERROR', 'wp_error' );
+}
+
+// Check if CFM_HOSTING class already exists.
+if ( ! class_exists( 'CFM_Hosting' ) ) :
+
+	/**
+	 * Main sync class
+	 *
+	 * @since 1.0
+	 */
+	class CFM_Hosting {
+
+		private $podcast_hosting_api = CFMH_API_URL;
+
+		/**
+		 * Construct
+		 *
+		 * @since 1.0
+		 */
+		public function __construct() {
+			$this->_init();
+		}
+
+		/**
+		 * Initialize hooks and includes
+		 *
+		 * @since 1.0
+		 */
+		public function _init() {
+
+			// Insert initial data.
+			register_activation_hook( __FILE__, array( $this, '_install' ) );
+
+			// Hooks, includes and authentication.
+			$this->_load_includes();
+			$this->_load_hooks();
+			$this->_authentication();
+			$this->podcast_hosting_api = CFMH_API_URL;
+
+			add_action(
+				'rest_api_init',
+				function () {
+					register_rest_route(
+						'captivate-sync/v1',
+						'/sync',
+						array(
+							'methods'  => 'POST',
+							'callback' => array( $this, '_captivate_sync' ),
+						)
+					);
+				}
+			);
+
+		}
+
+		/**
+		 * Create database table for shows
+		 *
+		 * @since 1.0
+		 */
+		public static function _install() {
+
+			global $wpdb;
+
+			// cfm_shows table.
+			$cfm_shows           = $wpdb->prefix . 'cfm_shows';
+			$cfm_shows_structure = "
+			CREATE TABLE IF NOT EXISTS $cfm_shows(
+				id bigint(20) NOT NULL AUTO_INCREMENT,
+				show_id varchar(40) NOT NULL,
+				cfm_option varchar(100) NOT NULL,
+				cfm_value longtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT '',
+				PRIMARY KEY (id)
+			) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
+		";
+
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+			dbDelta( $cfm_shows_structure );
+
+		}
+
+		/**
+		 * Load includes
+		 *
+		 * @since 1.0
+		 */
+		private function _load_includes() {
+
+			include_once CFMH . 'inc/functions.php';
+			include_once CFMH . 'inc/class-cfmh-hosting-data.php';
+			include_once CFMH . 'inc/class-cfmh-hosting-sync-front.php';
+
+			if ( is_admin() ) :
+				include_once CFMH . 'inc/class-cfmh-hosting-dashboard-admin.php';
+				include_once CFMH . 'inc/class-cfmh-hosting-sync.php';
+				include_once CFMH . 'inc/class-cfmh-hosting-sync-process.php';
+				include_once CFMH . 'inc/class-cfmh-hosting-publish-episode.php';
+			endif;
+		}
+
+		/**
+		 * Load hooks
+		 *
+		 * @since 1.0
+		 */
+		private function _load_hooks() {
+
+			add_action( 'init', array( 'CFMH_Hosting_Data', 'register' ) );
+
+			// set show page.
+			add_action( 'pre_get_posts', array( 'CFMH_Hosting_Sync_Front', 'index_page' ) );
+
+			// captivate_podcast rewrite slug.
+			add_filter( 'register_post_type_args', array( 'CFMH_Hosting_Sync_Front', 'register_post_type_args' ), 10, 2 );
+
+			// add player to episodes.
+			add_filter( 'the_excerpt', array( 'CFMH_Hosting_Sync_Front', 'content_filter' ), 11 );
+			add_filter( 'the_content', array( 'CFMH_Hosting_Sync_Front', 'content_filter' ), 11 );
+
+			// remove captivate_podcast edit link.
+			add_filter( 'edit_post_link', array( 'CFMH_Hosting_Sync_Front', 'edit_post_link' ) );
+
+			// twitter card.
+			add_action( 'wp_head', array( 'CFMH_Hosting_Sync_Front', 'add_twitter_card' ), 1 );
+
+			// rss feed.
+			add_action( 'wp_head', array( 'CFMH_Hosting_Sync_Front', 'add_show_feed_rss' ), 1 );
+
+			if ( is_admin() ) :
+			
+				// restrictions.
+				add_action( 'current_screen', array( 'CFMH_Hosting_Dashboard_Admin', 'restrict_other_admin_pages' ) );
+
+				// user credentials.
+				add_action( 'wp_ajax_get-shows', array( 'CFMH_Hosting_Dashboard_Admin', 'get_shows' ) );
+				add_action( 'admin_post_form_create_credentials', array( 'CFMH_Hosting_Dashboard_Admin', 'create_credentials' ) );
+				add_action( 'wp_ajax_remove-credentials', array( 'CFMH_Hosting_Dashboard_Admin', 'remove_credentials' ) );
+
+				// show settings.
+				add_action( 'admin_enqueue_scripts', array( 'CFMH_Hosting_Dashboard_Admin', 'assets' ) );
+				add_action( 'admin_menu', array( 'CFMH_Hosting_Dashboard_Admin', 'menus' ) );
+
+				// set show page.
+				add_action( 'wp_ajax_set-show-page', array( 'CFMH_Hosting_Dashboard_Admin', 'set_show_page' ) );
+				
+				// delete episode.
+				add_action( 'wp_ajax_trash-episode', array( 'CFMH_Hosting_Dashboard_Admin', 'delete_episode' ) );
+
+				// publish episode.
+				add_action( 'admin_post_form_publish_episode', array( 'CFMH_Hosting_Publish_Episode', 'publish_episode_save' ) );
+				add_action( 'wp_ajax_featured_image_preview', array( 'CFMH_Hosting_Publish_Episode', 'featured_image_preview' ) );
+				add_action( 'wp_ajax_add-webcategory', array( 'CFMH_Hosting_Publish_Episode', 'add_webcategory' ) );
+				add_action( 'wp_ajax_add-tags', array( 'CFMH_Hosting_Publish_Episode', 'add_tags' ) );
+
+				// sync show.
+				add_action( 'admin_enqueue_scripts', array( 'CFMH_Hosting_Sync', 'assets' ) );
+
+				// sync show process.
+				add_action( 'wp_ajax_select-shows', array( 'CFMH_Hosting_Sync_process', 'select_shows' ) );
+				add_action( 'wp_ajax_sync-shows', array( 'CFMH_Hosting_Sync_process', 'sync_shows' ) );
+
+				add_filter( 'http_request_timeout', 'CFMH_timeout_extend' );
+
+				function CFMH_timeout_extend( $time ) {
+					// Default timeout is 5.
+					return 500;
+				}
+
+			endif;
+
+		}
+
+		/**
+		 * Captivate sync
+		 *
+		 * @since 1.0
+		 *
+		 * @return string
+		 */
+		public function _captivate_sync( $request ) {
+
+			$data     = $request->get_params();
+			$sync_key = $data['sync_key'];
+			$show_id  = $data['show_id'];
+
+			if ( $sync_key && $show_id ) {
+
+				$current_shows = cfm_get_show_ids();
+
+				if ( in_array( $show_id, $current_shows ) ) {
+
+					if ( cfm_get_show_info( $show_id, 'sync_key' ) == $sync_key ) {
+
+						$sync_show = cfm_sync_shows( $show_id );
+
+						if ( false == $sync_show ) {
+							echo 'ERROR: Something went wrong! Please contact the support team.';
+						} else {
+							echo 'SUCCESS: Show has successfully synchronised.';
+						}
+					} else {
+
+						echo 'ERROR: Sync key not accepted.';
+
+					}
+				} else {
+					echo 'ERROR: Show does not exist in current CaptivateSync install.';
+				}
+			}
+
+		}
+
+		/**
+		 * Generate user authentication
+		 *
+		 * @since 1.0
+		 *
+		 * @return void
+		 */
+		private function _authentication() {
+
+			if ( is_admin() ) :
+
+				if ( ! get_transient( 'cfm_authentication_token' ) && get_option( 'cfm_authentication_id' ) ) {
+
+					$request = wp_remote_post(
+						$this->podcast_hosting_api . '/authenticate/pw',
+						array(
+							'body' => array(
+								'username' => get_option( 'cfm_authentication_id' ),
+								'token'    => get_option( 'cfm_authentication_key' ),
+							),
+						)
+					);
+
+					if ( ! is_wp_error( $request ) && 'Unauthorized' != $request['body'] && is_array( $request ) ) {
+
+						$request = json_decode( $request['body'] );
+
+						set_transient( 'cfm_authentication_token', $request->user->token, 3600 * 24 * 7 );
+
+						return $request->user->token;
+
+					} else {
+						set_transient( 'cfm_authentication_token', 'FAILED', 3600 );
+					}
+				}
+
+			endif;
+		}
+
+	}
+
+	new CFM_Hosting();
+
+endif;
