@@ -74,6 +74,10 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_enqueue_script( 'cfmsync-clipboard' );
 
 				wp_enqueue_script( 'bootstrap-js', CFMH_URL . 'vendor/bootstrap/bootstrap.bundle.min.js', array(), '4.3.1', false );
+				
+				if ( ! class_exists( 'PW_Admin_UI' ) ) :
+					wp_enqueue_script( 'clipboard' );
+				endif;
 
 				wp_register_style( 'cfmsync', CFMH_URL . 'captivate-sync-assets/css/admin.css', array(), CFMH_VERSION, 'all' );
 
@@ -156,6 +160,32 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_die( __( 'You do not have sufficient permissions to access this page.' ) ); exit;
 			} 
 			
+		}
+
+		/**
+		 * Redirect if unauthenticated.
+		 *
+		 * Redirect my shows to authentication if not logged in.
+		 *
+		 * @return void
+		 * @since 1.0
+		 */
+		public static function captivate_check_login() {
+
+		    global $pagenow;
+
+		    # Check current admin page.
+		    if ( $pagenow == 'admin.php' && isset($_GET['page']) && $_GET['page'] == 'cfm-hosting-podcasts' ) {
+
+		    	if( ! cfm_is_logged_in() ) {
+
+			        wp_redirect( admin_url( 'admin.php?page=cfm-hosting-credentials' ) );
+			        exit;
+
+			    }
+
+		    }
+
 		}
 
 		/**
@@ -306,7 +336,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 		}
 
 		/**
-		 * Create authentication
+		 * Get shows
 		 *
 		 * @since 1.0
 		 * @return array | string
@@ -371,32 +401,35 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 			$output = '<strong>ERROR:</strong> Something went wrong! Please contact the support team.';
 			
-			$pid = isset( $_POST['post_id'] ) ? sanitize_text_field( wp_unslash( $_POST['post_id'] ) ) : '';
-			
-			$cfm_episode_id = get_post_meta( $pid, 'cfm_episode_id', true );
-			
-			$trash_post = wp_trash_post( $pid );
-			
-			if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], 'trash_post_' . $pid ) ) {
+			if ( current_user_can( 'delete_others_posts' ) ) {
 				
-				$remove_episode = wp_remote_request(
-					CFMH_API_URL . '/episodes/' . $cfm_episode_id,
-					array(
-						'method'  => 'DELETE',
-						'headers' => array(
-							'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-						),
-					)
-				);
-
-				if ( ! is_wp_error( $remove_episode ) && 'Unauthorized' != $remove_shows['body'] && is_array( $remove_episode ) ) {
+				$pid = isset( $_POST['post_id'] ) ? sanitize_text_field( wp_unslash( $_POST['post_id'] ) ) : '';
+				
+				$cfm_episode_id = get_post_meta( $pid, 'cfm_episode_id', true );
+				
+				$trash_post = wp_trash_post( $pid );
+				
+				if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], 'trash_post_' . $pid ) ) {
 					
-					wp_trash_post( $pid );
-					
-					$output = 'success';
+					$remove_episode = wp_remote_request(
+						CFMH_API_URL . '/episodes/' . $cfm_episode_id,
+						array(
+							'method'  => 'DELETE',
+							'headers' => array(
+								'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+							),
+						)
+					);
 
+					if ( ! is_wp_error( $remove_episode ) && 'Unauthorized' != $remove_shows['body'] && is_array( $remove_episode ) ) {
+						
+						wp_trash_post( $pid );
+						
+						$output = 'success';
+
+					}
+					
 				}
-				
 			}
 
 			echo $output;
@@ -406,7 +439,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 		}
 
 		/**
-		 * Create authentication
+		 * Set show page
 		 *
 		 * @since 1.0
 		 * @return string
@@ -434,7 +467,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 		}
 
 		/**
-		 * Create authentication
+		 * Remove authentication
 		 *
 		 * @since 1.0
 		 * @return array | string

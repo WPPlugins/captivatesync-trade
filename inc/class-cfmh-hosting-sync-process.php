@@ -80,7 +80,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 					foreach ( $selected_shows as $show_id ) {
 
 						$webhook            = array();
-						$webhook['webhook'] = get_site_url( null, '/wp-json/captivate-sync/v1/sync', 'https' );
+						$webhook['webhook'] = get_site_url( null, '/wp-json/captivate-sync/v1/sync', null );
 
 						if ( in_array( $show_id, $current_shows ) ) {
 

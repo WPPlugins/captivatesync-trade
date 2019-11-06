@@ -263,20 +263,22 @@ $is_edit         = 'cfm-hosting-edit-episode' == $page_slug ? true : false;
 											<input type="hidden" id="new_post_name" name="new_post_name" value="<?php echo $is_edit ? esc_attr( $post_name ) : ''; ?>">
 										</div>
 										
-										<div class="cfm-field cfm-episode-author mt-4">
-											<label for="post_author">AUTHOR <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Episode author."></i></label>
-											
-											<?php
-											$author_id = ( $is_edit ) ? (int) $post_author : get_current_user_id();
-											
-											wp_dropdown_users( array( 
-												'name'	 				=> 'post_author', 
-												'class' 				=> 'form-control', 
-												'selected' 				=> $author_id,
-												'include_selected' 		=> true 
-											) ); 
-											?>
-										</div>
+										<?php if ( current_user_can( 'edit_others_posts' ) ) : ?>
+											<div class="cfm-field cfm-episode-author mt-4">
+												<label for="post_author">AUTHOR <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Episode author."></i></label>
+												
+												<?php
+												$author_id = ( $is_edit ) ? (int) $post_author : get_current_user_id();
+												
+												wp_dropdown_users( array( 
+													'name'	 				=> 'post_author', 
+													'class' 				=> 'form-control', 
+													'selected' 				=> $author_id,
+													'include_selected' 		=> true 
+												) ); 
+												?>
+											</div>
+										<?php endif; ?>
 										
 										<div class="cfm-field cfm-episode-website-categories mt-4">
 											<label for="website_category">WEBSITE CATEGORIES <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Categoires."></i></label>

@@ -27,45 +27,6 @@ jQuery( document ).ready(
 			);
 
 			/**
-			 * Publish Episode - Media Libray
-			 */
-			$( '#cfm-datatable-media' ).DataTable(
-				{
-					searching: true,
-					ordering:  true,
-					bInfo:  true,
-					bLengthChange: false,
-					bFilter: true,
-					bAutoWidth: false,
-					pageLength: 20,
-					columnDefs: [
-					{bSortable: false, targets: [1,2]}
-					],
-					language: {
-						paginate: {
-							next: '<i class="fas fa-arrow-right"></i>', // or '→'.
-							previous: '<i class="fas fa-arrow-left"></i>' // or '←'.
-						},
-						search: '',
-						searchPlaceholder: 'Search...'
-					},
-					fnInfoCallback: function( oSettings, iStart, iEnd, iMax, iTotal, sPre ) {
-						return iStart + " to " + iEnd + " of " + iTotal;
-					},
-					fnDrawCallback: function() {
-						var paginateRow = $( 'div.dataTables_paginate' );
-						var pageCount   = Math.ceil( (this.fnSettings().fnRecordsDisplay()) / this.fnSettings()._iDisplayLength );
-
-						if ( pageCount > 1 ) {
-							paginateRow.css( "display", "block" );
-						} else {
-							paginateRow.css( "display", "none" );
-						}
-					}
-				}
-			);
-
-			/**
 			 * Podcast Episodes
 			 */
 			$( "#cfm-datatable-episodes" ).one(

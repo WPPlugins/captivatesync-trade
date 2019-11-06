@@ -78,7 +78,7 @@
 
 									<hr>
 
-									<a target="_blank" href="https://my.captivate.fm/dashboard/shows/<?php echo esc_url( $show['id'] ); ?>" class="btn btn-sm btn-secondary float-left mr-1">Show Settings</a>
+									<a target="_blank" href="https://my.captivate.fm/dashboard/shows/<?php echo esc_attr( $show['id'] ); ?>" class="btn btn-sm btn-secondary float-left mr-1">Show Settings</a>
 
 									<a href="<?php echo esc_url( admin_url( 'admin.php?page=cfm-hosting-publish-episode&show_id=' . $show['id'] ) ); ?>" class="btn btn-sm btn-primary float-right ml-1">Publish Episode</a>
 									
@@ -127,10 +127,13 @@
 			<div class="modal-body">
 				<div class="cfm-sync-progress"></div>
 				<ul class="cfm-sync-shows"></ul>
+				<div class="cfm-sync-add-show" style="display: none;">
+					You haven’t created any podcasts with Captivate yet. <a href="https://my.captivate.fm/dashboard/shows/new-podcast" target="_blank">Create your first show</a>.
+				</div>
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary float-left" data-dismiss="modal">Close</button>
-				<button type="button" class="btn btn-primary" name="selectShows"><i class="hide fas fa-spinner fa-spin"></i> Select &amp; Sync Shows</button>
+				<button type="button" class="btn btn-primary select-shows" name="selectShows"><i class="hide fas fa-spinner fa-spin"></i> Select &amp; Sync Shows</button>
 			</div>
 		</div>
 	</div>

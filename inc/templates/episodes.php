@@ -27,7 +27,9 @@
 									<th class="cfm-th-share" width="20"></th>
 									<th class="cfm-th-edit" width="60"></th>
 									<th class="cfm-th-view" width="60"></th>
-									<th class="cfm-th-icon" width="40"></th>
+									<?php if ( current_user_can( 'delete_others_posts' ) ) : ?>
+										<th class="cfm-th-icon" width="40"></th>
+									<?php endif; ?>
 								</tr>
 							</thead>
 							
@@ -62,12 +64,12 @@
 											<td class="cfm-td-num">
 												<?php
 												$cfm_episode_itunes_type = get_post_meta( $pid, 'cfm_episode_itunes_type', true );
-												$cfm_episode_number = get_post_meta( get_the_ID(), 'cfm_episode_itunes_number', true );
+												$cfm_episode_itunes_number = get_post_meta( $pid, 'cfm_episode_itunes_number', true );
 												
 												if ( 'trailer' == $cfm_episode_itunes_type || 'bonus' == $cfm_episode_itunes_type ) {
 													echo '<span class="text-capitalize">' . esc_html( $cfm_episode_itunes_type ) . '</span>';
 												} else {
-													echo '<span>' . esc_html( $cfm_episode_number ) . '</span>';
+													echo '<span>' . esc_html( $cfm_episode_itunes_number ) . '</span>';
 												}
 												?>
 											</td>
@@ -88,7 +90,9 @@
 														<a class="btn btn-secondary" href="#" data-toggle="modal" data-target="#modal-ep-<?php echo  esc_html( $pid ); ?>"><i class="fal fa-share-alt"></i></a>
 														<a class="btn btn-light" href="<?php echo esc_url( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . $show_id . '&eid=' . $pid ) ); ?>"><i class="fal fa-edit"></i><span> Edit</span></a>
 														<a class="btn btn-light" href="<?php echo esc_url( get_permalink() ); ?>" target="_blank"><i class="far fa-eye"></i><span> View</span></a>
-														<a class="btn btn-outline-danger cfm-trash-episode" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-post-id="<?php echo esc_attr( $pid ); ?>" href="#"><i class="fal fa-trash-alt"></i></a>
+														<?php if ( current_user_can( 'delete_others_posts' ) ) : ?>
+															<a class="btn btn-outline-danger cfm-trash-episode" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-post-id="<?php echo esc_attr( $pid ); ?>" href="#"><i class="fal fa-trash-alt"></i></a>
+														<?php endif; ?>
 													</span>
 												</p>
 											</td>
@@ -113,7 +117,9 @@
 											
 											<td class="cfm-td-btn cfm-td-view"><a class="btn btn-light" href="<?php echo esc_url( get_permalink() ); ?>" target="_blank"><i class="far fa-eye"></i><span> View</span></a></td>
 											
-											<td class="cfm-td-btn cfm-td-delete"><a class="btn btn-outline-danger cfm-trash-episode" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-post-id="<?php echo esc_attr( $pid ); ?>" href="#"><i class="fal fa-trash-alt"></i></a></td>
+											<?php if ( current_user_can( 'delete_others_posts' ) ) : ?>
+												<td class="cfm-td-btn cfm-td-delete"><a class="btn btn-outline-danger cfm-trash-episode" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-post-id="<?php echo esc_attr( $pid ); ?>" href="#"><i class="fal fa-trash-alt"></i></a></td>
+											<?php endif; ?>
 											
 											<!-- Share modal -->
 											<div class="modal fade" id="modal-ep-<?php echo esc_attr( $pid ); ?>" tabindex="-1" role="dialog" aria-hidden="true">
@@ -183,7 +189,8 @@
 
 									wp_reset_postdata();
 								} else {
-									echo '<tr><td colspan="6">0 episodes found.</td></tr>';
+									$colspan = current_user_can( 'delete_others_posts' ) ? '8' : '7';
+									echo '<tr><td colspan="' . $colspan . '">0 episodes found.</td></tr>';
 								}
 
 								?>

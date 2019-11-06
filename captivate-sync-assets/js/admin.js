@@ -109,18 +109,30 @@ jQuery( document ).ready( function( $ ) {
     		},
     		success: function( response ) {
 
-    			var CFMshows = JSON.parse(response);
-    			var showsListing = "";
+    			if(response != "null") {
 
-    			for (var i=0; i < CFMshows.length; ++i) {
-    				var checked = CFMshows[i].enabled ? 'checked' : '';
-    				showsListing += "<li class='cfm_show_selectors cfm_show_" + CFMshows[i].id + "'><input type='checkbox' " + checked + " id='cfm_show_" + CFMshows[i].id + "' value='" + CFMshows[i].id + "' name='showsToSync'> <label for='cfm_show_" + CFMshows[i].id + "'>" + CFMshows[i].title + "</label><div class='cfm_error-status'></div></li>";
-	    			if ( i == (CFMshows.length - 1) ) {
-	    				$( '.cfm-sync-shows' ).html( showsListing );
-				    	$('#SyncShows').modal('show');
-	    			}
-    			}
+	    			var CFMshows = JSON.parse(response);
+	    			var showsListing = "";
 
+	    			if(CFMshows.length >= 1) {
+		    			for (var i=0; i < CFMshows.length; ++i) {
+		    				var checked = CFMshows[i].enabled ? 'checked' : '';
+		    				showsListing += "<li class='cfm_show_selectors cfm_show_" + CFMshows[i].id + "'><input type='checkbox' " + checked + " id='cfm_show_" + CFMshows[i].id + "' value='" + CFMshows[i].id + "' name='showsToSync'> <label for='cfm_show_" + CFMshows[i].id + "'>" + CFMshows[i].title + "</label><div class='cfm_error-status'></div></li>";
+			    			if ( i == (CFMshows.length - 1) ) {
+			    				$( '.cfm-sync-shows' ).html( showsListing );
+						    	$('#SyncShows').modal('show');
+			    			}
+		    			}
+		    		} else {
+		    			$('.cfm-sync-add-show').show();
+		    		}
+
+		    	} else {
+		    		$(".select-shows").hide();
+		    		$(".cfm-sync-shows").hide();
+		    		$('.cfm-sync-add-show').show();
+			    	$('#SyncShows').modal('show');
+		    	}
 
     		}
 
