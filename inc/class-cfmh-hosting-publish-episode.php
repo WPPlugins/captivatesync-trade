@@ -237,6 +237,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						$episode_info['title']     = $itunes_title;
 						$episode_info['shownotes'] = wp_filter_post_kses( $_POST['post_content'] );
 						$episode_info['date']      = $post_datetime;
+						$episode_info['via_sync']  = true;
 
 						if ( $cfm_episode_id && ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) ) {
 							
@@ -288,8 +289,9 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 								$body = json_decode( $response['body'] );
 
 								if ( isset( $body->success ) && $body->record ) {
-									update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
+									
 									update_post_meta( $post_id, 'cfm_episode_id', $body->record->id );
+									update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
 
 									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=2" ) );
 								} else {

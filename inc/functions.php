@@ -3,6 +3,20 @@
  * Used to power our CaptivateSync brain.
  */
 
+if ( ! function_exists( 'cfm_is_show_exists' ) ) :
+	/**
+	 * Check if show id exists
+	 *
+	 * @since 1.0
+	 * @param string $show_id  The show id.
+	 *
+	 * @return boolean
+	 */
+	function cfm_is_show_exists( $show_id ) {
+		return in_array( $show_id, cfm_get_show_ids() ) ? true : false;
+	}
+endif;
+
 if ( ! function_exists( 'cfm_limit_characters' ) ) :
 	/**
 	 * Limit characters
@@ -464,255 +478,264 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					),
 				)
 			);
+			
+			if ( ! is_wp_error( $get_captivate_episodes ) && 'Unauthorized' != $get_captivate_episodes['body'] && is_array( $get_captivate_episodes ) ) {
+				
+				$captivate_episodes = json_decode( $get_captivate_episodes['body'] )->episodes;
+				
+				if ( ! empty( $captivate_episodes ) ) {
+					
+					$captivate_episodes_data = array();
 
-			$captivate_episodes = ! is_wp_error( $get_captivate_episodes ) ? json_decode( $get_captivate_episodes['body'] )->episodes : array();
-
-			$captivate_episodes_data = array();
-
-			if ( ! empty( $captivate_episodes ) ) {
-
-				foreach ( $captivate_episodes as $captivate_episode ) {
-					$captivate_episodes_data[ $captivate_episode->id ] = array(
-						'id'                 => $captivate_episode->id,
-						'shows_id'           => $captivate_episode->shows_id,
-						'media_id'           => $captivate_episode->media_id,
-						'title'              => $captivate_episode->title,
-						'itunes_title'       => $captivate_episode->itunes_title,
-						'published_date'     => $captivate_episode->published_date,
-						'status'             => $captivate_episode->status,
-						'episode_art'        => $captivate_episode->episode_art,
-						'shownotes'          => $captivate_episode->shownotes,
-						'summary'            => $captivate_episode->summary,
-						'episode_type'       => $captivate_episode->episode_type,
-						'episode_season'     => $captivate_episode->episode_season,
-						'episode_number'     => $captivate_episode->episode_number,
-						'itunes_subtitle'    => $captivate_episode->itunes_subtitle,
-						'author'             => $captivate_episode->author,
-						'link'               => $captivate_episode->link,
-						'explicit'           => $captivate_episode->explicit,
-						'itunes_block'       => $captivate_episode->itunes_block,
-						'google_block'       => $captivate_episode->google_block,
-						'google_description' => $captivate_episode->google_description,
-						'donation_link'      => $captivate_episode->donation_link,
-						'donation_text'      => $captivate_episode->donation_text,
-						'website_title'      => $captivate_episode->website_title,
-						'media_url'          => $captivate_episode->media_url,
-					);
-				}
-			}
-
-			// get WP episodes.
-			$get_episodes = array(
-				'post_type'      => 'captivate_podcast',
-				'posts_per_page' => -1,
-				'order'          => 'DESC',
-				'meta_query'     => array(
-					array(
-						'key'     => 'cfm_show_id',
-						'value'   => $show->id,
-						'compare' => '=',
-					),
-				),
-			);
-
-			$episodes = new WP_Query( $get_episodes );
-
-			$episodes_ids = array();
-
-			if ( $episodes->have_posts() ) :
-
-				while ( $episodes->have_posts() ) :
-					$episodes->the_post();
-
-					// store WP data to array (for comparison).
-					$cfm_episode_id                  = get_post_meta( get_the_ID(), 'cfm_episode_id', true );
-					$episodes_ids[ $cfm_episode_id ] = get_the_title();
-
-					// update WP episodes.
-					if ( array_key_exists( $cfm_episode_id, $captivate_episodes_data ) ) {
-
-						// title.
-						$website_title = $captivate_episodes_data[ $cfm_episode_id ]['website_title'];
-						$title         = ! empty( $website_title ) ? $website_title : $captivate_episodes_data[ $cfm_episode_id ]['title'];
-
-						// show notes.
-						$shownotes = $captivate_episodes_data[ $cfm_episode_id ]['shownotes'];
-						
-						// published_date.
-						$published_date = $captivate_episodes_data[ $cfm_episode_id ]['published_date'];
-
-						$update_post_data = array(
-							'ID'           	=> get_the_ID(),
-							'post_title'   	=> $title,
-							'post_content' 	=> $shownotes,
-							'post_date' 	=> date( 'Y-m-d H:i:s', strtotime( $published_date ) ),
-							'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
+					foreach ( $captivate_episodes as $captivate_episode ) {
+						$captivate_episodes_data[ $captivate_episode->id ] = array(
+							'id'                 => $captivate_episode->id,
+							'shows_id'           => $captivate_episode->shows_id,
+							'media_id'           => $captivate_episode->media_id,
+							'title'              => $captivate_episode->title,
+							'itunes_title'       => $captivate_episode->itunes_title,
+							'published_date'     => $captivate_episode->published_date,
+							'status'             => $captivate_episode->status,
+							'episode_art'        => $captivate_episode->episode_art,
+							'shownotes'          => $captivate_episode->shownotes,
+							'summary'            => $captivate_episode->summary,
+							'episode_type'       => $captivate_episode->episode_type,
+							'episode_season'     => $captivate_episode->episode_season,
+							'episode_number'     => $captivate_episode->episode_number,
+							'itunes_subtitle'    => $captivate_episode->itunes_subtitle,
+							'author'             => $captivate_episode->author,
+							'link'               => $captivate_episode->link,
+							'explicit'           => $captivate_episode->explicit,
+							'itunes_block'       => $captivate_episode->itunes_block,
+							'google_block'       => $captivate_episode->google_block,
+							'google_description' => $captivate_episode->google_description,
+							'donation_link'      => $captivate_episode->donation_link,
+							'donation_text'      => $captivate_episode->donation_text,
+							'website_title'      => $captivate_episode->website_title,
+							'media_url'          => $captivate_episode->media_url,
 						);
-
-						// Update the post into the database.
-						wp_update_post( $update_post_data );
-
-						// media_id.
-						$media_id = $captivate_episodes_data[ $cfm_episode_id ]['media_id'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_media_id', true ) !== $media_id ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_media_id', $media_id );
-						}
-
-						// media_url.
-						$media_url = $captivate_episodes_data[ $cfm_episode_id ]['media_url'];
-
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_media_url', true ) !== $media_url ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_media_url', $media_url );
-						}
-
-						// episode_art.
-						$episode_art = $captivate_episodes_data[ $cfm_episode_id ]['episode_art'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_artwork', true ) !== $episode_art ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_artwork', $episode_art );
-						}
-
-						// itunes_title.
-						$itunes_title = $captivate_episodes_data[ $cfm_episode_id ]['itunes_title'];
-						$itunes_title = ! empty( $itunes_title ) ? $itunes_title : $captivate_episodes_data[ $cfm_episode_id ]['title'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_title', true ) !== $itunes_title ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_title', $itunes_title );
-						}
-
-						// itunes_subtitle.
-						$itunes_subtitle = $captivate_episodes_data[ $cfm_episode_id ]['itunes_subtitle'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_subtitle', true ) !== $itunes_subtitle ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_subtitle', $itunes_subtitle );
-						}
-
-						// summary.
-						$summary = $captivate_episodes_data[ $cfm_episode_id ]['summary'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_summary', true ) !== $summary ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_summary', $summary );
-						}
-
-						// episode_season.
-						$episode_season = $captivate_episodes_data[ $cfm_episode_id ]['episode_season'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_season', true ) !== $episode_season ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_season', $episode_season );
-						}
-
-						// episode_number.
-						$episode_number = $captivate_episodes_data[ $cfm_episode_id ]['episode_number'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_number', true ) !== $episode_number ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_number', $episode_number );
-						}
-
-						// episode_type.
-						$episode_type = $captivate_episodes_data[ $cfm_episode_id ]['episode_type'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_type', true ) !== $episode_type ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_type', $episode_type );
-						}
-
-						// explicit.
-						$explicit = $captivate_episodes_data[ $cfm_episode_id ]['explicit'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_itunes_explicit', true ) !== $explicit ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_itunes_explicit', $explicit );
-						}
-
-						// donation_link.
-						$donation_link = $captivate_episodes_data[ $cfm_episode_id ]['donation_link'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_donation_link', true ) !== $donation_link ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_donation_link', $donation_link );
-						}
-
-						// donation_text.
-						$donation_text = $captivate_episodes_data[ $cfm_episode_id ]['donation_text'];
-						if ( get_post_meta( get_the_ID(), 'cfm_episode_donation_label', true ) !== $donation_text ) {
-							update_post_meta( get_the_ID(), 'cfm_episode_donation_label', $donation_text );
-						}
 					}
-
-				endwhile;
-
-			endif;
-
-			$results = array_diff_key( $captivate_episodes_data, $episodes_ids );
-
-			$deleted_results = array_diff_key( $episodes_ids, $captivate_episodes_data );
-
-			if ( ! empty( $deleted_results ) ) {
-
-				foreach ( $deleted_results as $delete_id => $delete_result ) {
-
-					$get_episode = array(
+					
+					// get WP episodes.
+					$get_episodes = array(
 						'post_type'      => 'captivate_podcast',
-						'posts_per_page' => 1,
+						'posts_per_page' => -1,
 						'order'          => 'DESC',
 						'meta_query'     => array(
 							array(
-								'key'     => 'cfm_episode_id',
-								'value'   => $delete_id,
+								'key'     => 'cfm_show_id',
+								'value'   => $show->id,
 								'compare' => '=',
 							),
 						),
 					);
 
-					$episode = new WP_Query( $get_episode );
-
+					$episodes = new WP_Query( $get_episodes );
+					
 					$episodes_ids = array();
 
-					if ( $episode->have_posts() ) :
+					if ( $episodes->have_posts() ) :
 
-						while ( $episode->have_posts() ) :
-							$episode->the_post();
+						while ( $episodes->have_posts() ) :
+							$episodes->the_post();
+							$pid = get_the_ID();
 
-							wp_delete_post( get_the_ID(), true );
+							// store WP data to array (for comparison).
+							$cfm_episode_id                  = get_post_meta( $pid, 'cfm_episode_id', true );
+							$episodes_ids[ $cfm_episode_id ] = get_the_title();
+
+							// update WP episodes.
+							if ( array_key_exists( $cfm_episode_id, $captivate_episodes_data ) ) {
+
+								// title.
+								$website_title = $captivate_episodes_data[ $cfm_episode_id ]['website_title'];
+								$title         = ! empty( $website_title ) ? $website_title : $captivate_episodes_data[ $cfm_episode_id ]['title'];
+
+								// show notes.
+								$shownotes = $captivate_episodes_data[ $cfm_episode_id ]['shownotes'];
+								
+								// published_date.
+								$published_date = $captivate_episodes_data[ $cfm_episode_id ]['published_date'];
+
+								$update_post_data = array(
+									'ID'           	=> $pid,
+									'post_title'   	=> $title,
+									'post_content' 	=> $shownotes,
+									'post_date' 	=> date( 'Y-m-d H:i:s', strtotime( $published_date ) ),
+									'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
+								);
+
+								// Update the post into the database.
+								wp_update_post( $update_post_data );
+
+								// media_id.
+								$media_id = $captivate_episodes_data[ $cfm_episode_id ]['media_id'];
+								if ( get_post_meta( $pid, 'cfm_episode_media_id', true ) !== $media_id ) {
+									update_post_meta( $pid, 'cfm_episode_media_id', $media_id );
+								}
+
+								// media_url.
+								$media_url = $captivate_episodes_data[ $cfm_episode_id ]['media_url'];
+
+								if ( get_post_meta( $pid, 'cfm_episode_media_url', true ) !== $media_url ) {
+									update_post_meta( $pid, 'cfm_episode_media_url', $media_url );
+								}
+
+								// episode_art.
+								$episode_art = $captivate_episodes_data[ $cfm_episode_id ]['episode_art'];
+								if ( get_post_meta( $pid, 'cfm_episode_artwork', true ) !== $episode_art ) {
+									update_post_meta( $pid, 'cfm_episode_artwork', $episode_art );
+								}
+
+								// itunes_title.
+								$itunes_title = $captivate_episodes_data[ $cfm_episode_id ]['itunes_title'];
+								$itunes_title = ! empty( $itunes_title ) ? $itunes_title : $captivate_episodes_data[ $cfm_episode_id ]['title'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_title', true ) !== $itunes_title ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_title', $itunes_title );
+								}
+
+								// itunes_subtitle.
+								$itunes_subtitle = $captivate_episodes_data[ $cfm_episode_id ]['itunes_subtitle'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_subtitle', true ) !== $itunes_subtitle ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_subtitle', $itunes_subtitle );
+								}
+
+								// summary.
+								$summary = $captivate_episodes_data[ $cfm_episode_id ]['summary'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_summary', true ) !== $summary ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_summary', $summary );
+								}
+
+								// episode_season.
+								$episode_season = $captivate_episodes_data[ $cfm_episode_id ]['episode_season'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_season', true ) !== $episode_season ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_season', $episode_season );
+								}
+
+								// episode_number.
+								$episode_number = $captivate_episodes_data[ $cfm_episode_id ]['episode_number'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_number', true ) !== $episode_number ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_number', $episode_number );
+								}
+
+								// episode_type.
+								$episode_type = $captivate_episodes_data[ $cfm_episode_id ]['episode_type'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_type', true ) !== $episode_type ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_type', $episode_type );
+								}
+
+								// explicit.
+								$explicit = $captivate_episodes_data[ $cfm_episode_id ]['explicit'];
+								if ( get_post_meta( $pid, 'cfm_episode_itunes_explicit', true ) !== $explicit ) {
+									update_post_meta( $pid, 'cfm_episode_itunes_explicit', $explicit );
+								}
+
+								// donation_link.
+								$donation_link = $captivate_episodes_data[ $cfm_episode_id ]['donation_link'];
+								if ( get_post_meta( $pid, 'cfm_episode_donation_link', true ) !== $donation_link ) {
+									update_post_meta( $pid, 'cfm_episode_donation_link', $donation_link );
+								}
+
+								// donation_text.
+								$donation_text = $captivate_episodes_data[ $cfm_episode_id ]['donation_text'];
+								if ( get_post_meta( $pid, 'cfm_episode_donation_label', true ) !== $donation_text ) {
+									update_post_meta( $pid, 'cfm_episode_donation_label', $donation_text );
+								}
+							}
 
 						endwhile;
 
 					endif;
+					
+					// delete from WP.
+					$to_delete = array_diff_key( $episodes_ids, $captivate_episodes_data );
+					
+					if ( ! empty( $to_delete ) ) {
 
-				}
-			}
+						foreach ( $to_delete as $delete_id => $episode_title ) {
 
-			if ( ! empty( $results ) ) {
+							$get_episode = array(
+								'post_type'      => 'captivate_podcast',
+								'posts_per_page' => 1,
+								'order'          => 'DESC',
+								'meta_query'     => array(
+									array(
+										'key'     => 'cfm_episode_id',
+										'value'   => $delete_id,
+										'compare' => '=',
+									),
+									array(
+										'key'     => 'cfm_migrated_stats',
+										'compare' => 'NOT EXISTS',
+									),
+								),
+							);
 
-				foreach ( $results as $result ) {
+							$episode = new WP_Query( $get_episode );
+							
+							if ( $episode->have_posts() ) :
 
-					// insert to WP.
-					$post_title   = ! empty( $result['website_title'] ) ? $result['website_title'] : $result['title'];
-					$itunes_title = ! empty( $result['itunes_title'] ) ? $result['itunes_title'] : $result['title'];
+								while ( $episode->have_posts() ) :
+									$episode->the_post();
+									
+									wp_trash_post( get_the_ID() );
 
-					$post_data = array(
-						'post_title'   => $post_title,
-						'post_content' => $result['shownotes'],
-						'post_author'  => get_current_user_id(),
-						'post_type'    => 'captivate_podcast',
-					);
+								endwhile;
 
-					if ( 'Published' === $result['status'] ) {
-						$post_data['post_status'] = 'publish';
-					} elseif ( 'Scheduled' === $result['status'] ) {
-						$post_data['post_status'] = 'future';
-					} else {
-						$post_data['post_status'] = 'draft';
+							endif;
+
+						}
 					}
+					
+					// insert to WP.
+					$to_insert = array_diff_key( $captivate_episodes_data, $episodes_ids );
+					
+					if ( ! empty( $to_insert ) ) {
 
-					$post_data['post_date']     = date( 'Y-m-d H:i:s', strtotime( $result['published_date'] ) );
-					$post_data['post_date_gmt'] = get_gmt_from_date( $result['published_date'], 'Y-m-d H:i:s' );
+						foreach ( $to_insert as $result ) {
+							
+							$post_title   = ! empty( $result['website_title'] ) ? $result['website_title'] : $result['title'];
+							$itunes_title = ! empty( $result['itunes_title'] ) ? $result['itunes_title'] : $result['title'];
 
-					$post_id = wp_insert_post( $post_data );
+							$post_data = array(
+								'post_title'   => $post_title,
+								'post_content' => $result['shownotes'],
+								'post_author'  => get_current_user_id(),
+								'post_type'    => 'captivate_podcast',
+							);
 
-					update_post_meta( $post_id, 'cfm_show_id', $result['shows_id'] );
-					update_post_meta( $post_id, 'cfm_episode_id', $result['id'] );
-					update_post_meta( $post_id, 'cfm_episode_media_id', $result['media_id'] );
-					update_post_meta( $post_id, 'cfm_episode_media_url', $result['media_url'] );
-					update_post_meta( $post_id, 'cfm_episode_artwork', $result['episode_art'] );
-					update_post_meta( $post_id, 'cfm_episode_itunes_title', $itunes_title );
-					update_post_meta( $post_id, 'cfm_episode_itunes_subtitle', $result['itunes_subtitle'] );
-					update_post_meta( $post_id, 'cfm_episode_itunes_summary', $result['summary'] );
-					update_post_meta( $post_id, 'cfm_episode_itunes_season', $result['episode_season'] );
-					update_post_meta( $post_id, 'cfm_episode_itunes_number', $result['episode_number'] );
-					update_post_meta( $post_id, 'cfm_episode_itunes_type', $result['episode_type'] );
-					update_post_meta( $post_id, 'cfm_episode_itunes_explicit', $result['explicit'] );
-					update_post_meta( $post_id, 'cfm_episode_donation_link', $result['donation_link'] );
-					update_post_meta( $post_id, 'cfm_episode_donation_label', $result['donation_text'] );
+							if ( 'Published' === $result['status'] ) {
+								$post_data['post_status'] = 'publish';
+							} elseif ( 'Scheduled' === $result['status'] ) {
+								$post_data['post_status'] = 'future';
+							} else {
+								$post_data['post_status'] = 'draft';
+							}
+
+							$post_data['post_date']     = date( 'Y-m-d H:i:s', strtotime( $result['published_date'] ) );
+							$post_data['post_date_gmt'] = get_gmt_from_date( $result['published_date'], 'Y-m-d H:i:s' );
+
+							$inserted_pid = wp_insert_post( $post_data );
+
+							update_post_meta( $inserted_pid, 'cfm_show_id', $result['shows_id'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_id', $result['id'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_media_id', $result['media_id'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_media_url', $result['media_url'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_artwork', $result['episode_art'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_title', $itunes_title );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_subtitle', $result['itunes_subtitle'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_summary', $result['summary'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_season', $result['episode_season'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_number', $result['episode_number'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_type', $result['episode_type'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_itunes_explicit', $result['explicit'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_donation_link', $result['donation_link'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_donation_label', $result['donation_text'] );
+						}
+					}
+					
 				}
+				
 			}
 
 			return true;

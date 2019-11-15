@@ -287,6 +287,13 @@ jQuery( document ).ready( function( $ ) {
 							parent.remove();
 						});
 					}
+					else if ( 'captivate_error' == response ) {
+						parent.fadeOut(500, function() {
+							parent.remove();
+						});
+						
+						alert("Episode moved to trash on Podcast Websites. It is not deleted on Captivate or do not exists.");
+					}
 					else {
 						parent.css({
 							"background-color": "#ffffff"

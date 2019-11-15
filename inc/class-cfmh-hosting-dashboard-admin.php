@@ -405,11 +405,11 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				
 				$pid = isset( $_POST['post_id'] ) ? sanitize_text_field( wp_unslash( $_POST['post_id'] ) ) : '';
 				
-				$cfm_episode_id = get_post_meta( $pid, 'cfm_episode_id', true );
-				
-				$trash_post = wp_trash_post( $pid );
-				
 				if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], 'trash_post_' . $pid ) ) {
+					
+					wp_trash_post( $pid );
+					
+					$cfm_episode_id = get_post_meta( $pid, 'cfm_episode_id', true );
 					
 					$remove_episode = wp_remote_request(
 						CFMH_API_URL . '/episodes/' . $cfm_episode_id,
@@ -423,10 +423,11 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 					if ( ! is_wp_error( $remove_episode ) && 'Unauthorized' != $remove_shows['body'] && is_array( $remove_episode ) ) {
 						
-						wp_trash_post( $pid );
-						
 						$output = 'success';
 
+					}
+					else {
+						$output = 'captivate_error';
 					}
 					
 				}

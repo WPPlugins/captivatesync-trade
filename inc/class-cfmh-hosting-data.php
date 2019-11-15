@@ -121,6 +121,19 @@ if ( ! class_exists( 'CFMH_Hosting_Data' ) ) :
 			register_taxonomy( 'captivate_tag', array( 'captivate_podcast' ), $args );
 
 		}
+		
+		/**
+		 * Unregister blogging
+		 *
+		 * @since 1.0
+		 */
+		public static function unregister() {
+
+			if ( class_exists( 'PW_Admin_UI' ) && get_option( 'cfm_builder_post_type_transferred' ) == '1' ) {
+				unregister_post_type( 'blogging' );
+			}
+
+		}
 
 	}
 

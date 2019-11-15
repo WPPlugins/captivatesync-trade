@@ -1,18 +1,25 @@
 <?php
 /**
- * Template page for publish episode
+ * Template page for publish/edit episode
  */
 
 $page_slug = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
 $is_edit         = 'cfm-hosting-edit-episode' == $page_slug ? true : false;
+$show_id         = cfm_get_show_id();
+$episode_id      = ( $is_edit && isset( $_GET['eid'] ) ) ? sanitize_text_field( wp_unslash( $_GET['eid'] ) ) : 0;
+
+if ( ! cfm_is_show_exists( $show_id ) ) {
+	wp_die( '<p>Show does not exists.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
+}
+
+if ( $is_edit && ( 'trash' == get_post_status( $episode_id ) || false === get_post_status( $episode_id ) ) ) {
+	wp_die( '<p>Episode does not exists.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
+}
 ?>
 
 <div class="wrap cfmh cfm-hosting-publish-episode">
 	
 	<?php
-
-	$show_id         = cfm_get_show_id();
-	$episode_id      = isset( $_GET['eid'] ) ? sanitize_text_field( wp_unslash( $_GET['eid'] ) ) : '';
 	$artwork_url     = get_post_meta( $episode_id, 'cfm_episode_artwork', true );
 	$artwork_url     = ( $artwork_url ) ? $artwork_url : cfm_get_show_info( $show_id, 'artwork' );
 	$featured_image  = get_the_post_thumbnail_url( $episode_id, 'medium' );
@@ -285,7 +292,7 @@ $is_edit         = 'cfm-hosting-edit-episode' == $page_slug ? true : false;
 											
 											<div class="cfm-website-categories-wrap">
 												<?php
-												$cat_post_id = ( $is_edit ) ? $episode_id : 0;
+												$cat_post_id = $episode_id;
 												$args        = array(
 													'descendants_and_self'  => 0,
 													'selected_cats'         => false,
@@ -343,7 +350,7 @@ $is_edit         = 'cfm-hosting-edit-episode' == $page_slug ? true : false;
 											
 											<div class="cfm-website-tags-wrap">
 												<?php
-												$tag_post_id = ( $is_edit ) ? $episode_id : 0;
+												$tag_post_id = $episode_id;
 												$args        = array(
 													'descendants_and_self'  => 0,
 													'selected_cats'         => false,
@@ -564,7 +571,7 @@ $is_edit         = 'cfm-hosting-edit-episode' == $page_slug ? true : false;
 										<div class="text-right cfm-submit">
 											<button type="submit" name="episode_draft" class="btn btn-outline-info full-md-button">Save As Draft</button>
 											
-											<?php if ( '' != $episode_id ) : ?>
+											<?php if ( 0 != $episode_id ) : ?>
 											
 												<button type="submit" name="episode_update" class="btn btn-outline-primary full-md-button ml-5">Update Episode</button>
 											
