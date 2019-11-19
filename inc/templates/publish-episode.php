@@ -3,16 +3,16 @@
  * Template page for publish/edit episode
  */
 
-$page_slug = isset( $_GET['page'] ) ? sanitize_text_field( wp_unslash( $_GET['page'] ) ) : '';
-$is_edit         = 'cfm-hosting-edit-episode' == $page_slug ? true : false;
-$show_id         = cfm_get_show_id();
-$episode_id      = ( $is_edit && isset( $_GET['eid'] ) ) ? sanitize_text_field( wp_unslash( $_GET['eid'] ) ) : 0;
+$show_id 		= cfm_get_show_id();
+$episode_id 	= isset( $_GET['eid'] ) ? (int) sanitize_text_field( wp_unslash( $_GET['eid'] ) ) : 0;
+$is_edit 		= 0 != $episode_id ? true : false;
+$post_status 	= get_post_status( $episode_id );
 
 if ( ! cfm_is_show_exists( $show_id ) ) {
 	wp_die( '<p>Show does not exists.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
 }
 
-if ( $is_edit && ( 'trash' == get_post_status( $episode_id ) || false === get_post_status( $episode_id ) ) ) {
+if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	wp_die( '<p>Episode does not exists.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
 }
 ?>
@@ -56,7 +56,7 @@ if ( $is_edit && ( 'trash' == get_post_status( $episode_id ) || false === get_po
 				<div class="col-12 collapse-all">
 					<form id="cfm-form-publish-episode" enctype="multipart/form-data" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 					
-						<?php wp_nonce_field( '_sec_action', '_sec' ); ?>
+						<?php wp_nonce_field( '_sec_action_' . $episode_id, '_sec' ); ?>
 
 						<input type="hidden" name="action" value="form_publish_episode">
 						<input type="hidden" name="post_id" value="<?php echo esc_attr( $episode_id ); ?>">
@@ -158,7 +158,7 @@ if ( $is_edit && ( 'trash' == get_post_status( $episode_id ) || false === get_po
 											</label>
 										</div>
 										
-										<div class="cfm-field cfm-episode-audio-upload hidden">
+										<div class="cfm-field cfm-episode-audio-upload<?php echo ( $is_edit && $media_url ) ? ' hidden' : ''; ?>">
 											<!-- Podcast Uploader - Edit -->
 											<?php if ( $is_edit ) : ?>
 											<div id="cfm-episode-uploader" class="cfm-episode-uploader">
@@ -384,7 +384,7 @@ if ( $is_edit && ( 'trash' == get_post_status( $episode_id ) || false === get_po
 										<div class="cfm-field cfm-episode-title">
 											<label for="post_title">EPISODE TITLE <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Used in podcast players, e.g. Apple Podcasts, Spotify; this title will display in all podcast directories and players."></i></label>
 											
-											<input type="text" class="form-control" id="post_title" name="post_title" value="<?php echo esc_attr( $post_title ); ?>">
+											<input type="text" class="form-control<?php echo '' == $post_title ? ' post-title-empty' : ''; ?>" id="post_title" name="post_title" value="<?php echo esc_attr( $post_title ); ?>">
 										</div>
 										
 										<div class="cfm-field cfm-episode-subtitle mt-4">
@@ -569,17 +569,25 @@ if ( $is_edit && ( 'trash' == get_post_status( $episode_id ) || false === get_po
 									<div class="col-md-6 order-1 order-md-2">
 										
 										<div class="text-right cfm-submit">
-											<button type="submit" name="episode_draft" class="btn btn-outline-info full-md-button">Save As Draft</button>
+										
+											<button type="submit" id="episode_draft" name="episode_draft" class="btn btn-outline-info full-md-button">Save As Draft</button>
 											
-											<?php if ( 0 != $episode_id ) : ?>
+											<?php
+											if ( $is_edit ) {
+												
+												if ( 'future' == $post_status || 'publish' == $post_status ) {
+													echo '<button type="submit" id="episode_update" name="episode_update" class="btn btn-outline-primary full-md-button ml-5">Update Episode</button>';
+												}
+												if ( 'draft' == $post_status ) {
+													echo '<button type="submit" id="episode_update" name="episode_update" class="btn btn-outline-primary full-md-button ml-5" >Publish Episode</button>';
+												}
 											
-												<button type="submit" name="episode_update" class="btn btn-outline-primary full-md-button ml-5">Update Episode</button>
+											} else {
+												
+												echo '<button type="submit" id="episode_publish" name="episode_publish" class="btn btn-outline-primary full-md-button ml-5" disabled="disabled">Publish Episode</button>';
 											
-											<?php else : ?>
-											
-												<button type="submit" name="episode_publish" class="btn btn-outline-primary full-md-button ml-5" disabled="disabled">Publish Episode</button>
-											
-											<?php endif; ?>
+											}
+											?>
 										</div>
 							
 									</div>

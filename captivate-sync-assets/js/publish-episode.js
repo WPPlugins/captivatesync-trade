@@ -141,6 +141,10 @@ jQuery( document ).ready(
 						// show replace audio option.
 						$( '.cfm-field.cfm-episode-audio-replace' ).show();
 						$( '#audio-replace' ).prop( 'checked', false );
+						
+						// remove uplaod error if any
+						$( '#upload-audio' ).removeClass( 'cfm-field-error' );
+						$( '#upload-audio-error' ).remove();
 					}
 				);
 
@@ -616,36 +620,45 @@ jQuery( document ).ready(
 			'submit',
 			'#cfm-form-publish-episode',
 			function(e) {
-				var itunes_title = $( '#post_title' ).val(),
+				var button = e.submittedVia;
+				var clicked_button = $(document.activeElement).attr("name");
+				var post_title 	 = $( '#post_title' ).val(),
 				shownotes        = $( 'textarea[name=post_content]' ).val(),
+				media_id         = $( 'input[name=media_id]' ).val(),
 				errors           = 0;
-				if ( itunes_title == '' ) {
-					$( '#post_title' ).removeClass( 'cfm-field-error' );
-					$( '#post_title-error' ).remove();
+				if ( media_id == '' && clicked_button != "episode_draft") {
+					$( '#upload-audio' ).addClass( 'cfm-field-error' );
+					$( '<div id="upload-audio-error" class="cfm-field-error-text">You must upload an audio for your episode.</div>' ).insertAfter( '#upload-audio' );
+					errors += 1;
+				}
+				if ( post_title == '' ) {
 					$( '#post_title' ).addClass( 'cfm-field-error' );
 					$( '<div id="post_title-error" class="cfm-field-error-text">You must enter a title for your episode.</div>' ).insertAfter( '#post_title' );
 					errors += 1;
 				}
 				if ( shownotes == '' || shownotes == '<p><br></p>' ) {
-					$( '#cfm-field-wpeditor' ).removeClass( 'cfm-field-error' );
-					$( '#shownotes-error' ).remove();
 					$( '#cfm-field-wpeditor' ).addClass( 'cfm-field-error' );
 					$( '.cfm-show-description .ql-toolbar.ql-snow' ).addClass( 'cfm-field-error' );
 					$( '<div id="shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#cfm-field-wpeditor' );
 					errors += 1;
 				}
-
-				return errors > 0 ? false : true;
+				
+				if ( errors > 0 ) {
+				
+					$('html, body').animate({
+						scrollTop: $("#cfm-episode-details").offset().top
+					}, 1000);
+					
+					return false;
+				}
 			}
 		);
 		$( document ).on(
 			'keyup',
 			'#post_title',
 			function(e) {
-				var itunes_title = $( '#post_title' ).val();
-
-				if ( itunes_title != '' ) {
-					$( '#post_title' ).removeClass( 'cfm-field-error' );
+				if ( $(this).val() != '' ) {
+					$(this).removeClass( 'cfm-field-error' );
 					$( '#post_title-error' ).remove();
 				}
 			}
@@ -654,14 +667,21 @@ jQuery( document ).ready(
 		// generate slug.
 		$( document ).on(
 			'focus',
-			'#post_title',
+			'#post_title.post-title-empty',
 			function(e) {
 				$( this ).blur(
 					function() {
-						var post_name = convertToSlug( $( this ).val() );
+						if ( $(this).hasClass( 'post-title-empty' ) ) {
+							var post_name = convertToSlug( $( this ).val() );
 
-						$( '#post_name' ).val( post_name );
-						$( '#new_post_name' ).val( post_name );
+							$( '#post_name' ).val( post_name );
+							$( '#new_post_name' ).val( post_name );
+							
+							if ( $(this).val() != '' ) {
+							
+								$(this).removeClass( 'post-title-empty' );
+							}
+						}
 					}
 				);
 			}

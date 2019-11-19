@@ -74,7 +74,7 @@
 												?>
 											</td>
 											<td class="cfm-td-title">
-												<span><?php echo esc_html( get_post_meta( $pid, 'cfm_episode_itunes_title', true ) ); ?></span>
+												<span><?php echo esc_html( get_the_title() ); ?></span>
 												<p class="hidden">
 													<?php
 													if ( 'future' == $post_status ) {
@@ -82,7 +82,7 @@
 													} elseif ( 'publish' == $post_status ) {
 														echo '<span class="text-success">Published</span>';
 													} else {
-														echo '<span class="text-secondary">' . esc_html( $post_status ) . '</span>';
+														echo '<span class="text-secondary text-capitalize">' . esc_html( $post_status ) . '</span>';
 													}
 													?>
 													<span><?php echo esc_html( get_the_date( 'jS F Y', $pid ) ); ?></span>
@@ -106,7 +106,7 @@
 												} elseif ( 'publish' == $post_status ) {
 													echo '<span class="text-success">Published</span>';
 												} else {
-													echo '<span class="text-secondary">' . esc_html( $post_status ) . '</span>';
+													echo '<span class="text-secondary text-capitalize">' . esc_html( $post_status ) . '</span>';
 												}
 												?>
 											</td>

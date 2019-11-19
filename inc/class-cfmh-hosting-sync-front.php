@@ -203,7 +203,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 				$cfm_episode_artwork   = get_post_meta( $post_id, 'cfm_episode_artwork', true );
 
 				echo '	<meta property="twitter:card" content="player" />' . "\n";
-				echo '	<meta property="twitter:player" content="https://player.captivate.fm/' . esc_url( $cfm_episode_id ) . '/twitter/">' . "\n";
+				echo '	<meta property="twitter:player" content="https://player.captivate.fm/' . esc_attr( $cfm_episode_id ) . '/twitter/">' . "\n";
 				echo '	<meta name="twitter:player:width" content="540">' . "\n";
 				echo '	<meta name="twitter:player:height" content="177">' . "\n";
 				echo '	<meta property="twitter:title" content="' . esc_attr( $cfm_episode_title ) . '">' . "\n";

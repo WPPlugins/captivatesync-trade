@@ -513,6 +513,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							'donation_text'      => $captivate_episode->donation_text,
 							'website_title'      => $captivate_episode->website_title,
 							'media_url'          => $captivate_episode->media_url,
+							'slug'				 => $captivate_episode->slug
 						);
 					}
 					
@@ -564,6 +565,10 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 									'post_date' 	=> date( 'Y-m-d H:i:s', strtotime( $published_date ) ),
 									'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
 								);
+
+								if($captivate_episodes_data[ $cfm_episode_id ]['slug'] && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== null) {
+									$update_post_data['post_name'] = $captivate_episodes_data[ $cfm_episode_id ]['slug'];
+								}
 
 								// Update the post into the database.
 								wp_update_post( $update_post_data );
@@ -703,6 +708,10 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								'post_author'  => get_current_user_id(),
 								'post_type'    => 'captivate_podcast',
 							);
+
+							if($result['slug']) {
+								$post_data['post_name'] = $result['slug'];
+							}
 
 							if ( 'Published' === $result['status'] ) {
 								$post_data['post_status'] = 'publish';

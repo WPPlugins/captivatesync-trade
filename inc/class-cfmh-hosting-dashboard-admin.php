@@ -157,7 +157,9 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 			$current_screen = get_current_screen();
 			
 			if ( 'edit-captivate_podcast' == $current_screen->id || 'captivate_podcast' == $current_screen->id  ) {
-				wp_die( __( 'You do not have sufficient permissions to access this page.' ) ); exit;
+				if ( ! class_exists( 'PW_Admin_UI' ) || class_exists( 'PW_Admin_UI' ) && 'customersupport' != pwaui_current_user_login() ) {
+					wp_die( __( 'You do not have sufficient permissions to access this page.' ) ); exit;
+				}
 			} 
 			
 		}
@@ -203,25 +205,25 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 			add_menu_page( 'Captivate Sync&trade;', 'Captivate Sync&trade;', 'edit_posts', $main_menu_slug, array( 'CFMH_Hosting_Dashboard_Admin', $main_menu_sub ), CFMH_URL . 'captivate-sync-assets/img/menu-icon.png' );
 
 			if ( ! empty( $shows ) ) {
-				add_submenu_page( $main_menu_slug, 'Publish A New Episode', 'Publish Episode', 'edit_posts', 'cfm-hosting-publish-episode', array( 'CFMH_Hosting_Dashboard_Admin', 'publish_episode' ), 'dashicons-admin-page' );
-				add_submenu_page( 'options.php', 'Edit podcast episode', 'Edit Episode', 'edit_posts', 'cfm-hosting-edit-episode', array( 'CFMH_Hosting_Dashboard_Admin', 'publish_episode' ), 'dashicons-admin-page' );
+				add_submenu_page( $main_menu_slug, 'Publish A New Episode', 'Publish Episode', 'edit_posts', 'cfm-hosting-publish-episode', array( 'CFMH_Hosting_Dashboard_Admin', 'publish_episode' ), null );
+				add_submenu_page( 'options.php', 'Edit podcast episode', 'Edit Episode', 'edit_posts', 'cfm-hosting-edit-episode', array( 'CFMH_Hosting_Dashboard_Admin', 'publish_episode' ), null );
 			}
 
-			add_submenu_page( $main_menu_slug, 'My Shows', 'My Shows', 'edit_posts', 'cfm-hosting-podcasts', array( 'CFMH_Hosting_Dashboard_Admin', 'my_podcasts' ), 'dashicons-admin-page' );
+			add_submenu_page( $main_menu_slug, 'My Shows', 'My Shows', 'edit_posts', 'cfm-hosting-podcasts', array( 'CFMH_Hosting_Dashboard_Admin', 'my_podcasts' ), null );
 
 			if ( ! empty( $shows ) ) {
 				foreach ( $shows as $show ) {
-					add_submenu_page( $main_menu_slug, $show['title'], $show['title'], 'edit_posts', 'cfm-hosting-podcast-episodes_' . $show['id'], array( 'CFMH_Hosting_Dashboard_Admin', 'my_podcast_episodes' ), 'dashicons-admin-page' );
+					add_submenu_page( $main_menu_slug, $show['title'], $show['title'], 'edit_posts', 'cfm-hosting-podcast-episodes_' . $show['id'], array( 'CFMH_Hosting_Dashboard_Admin', 'my_podcast_episodes' ), null );
 				}
 			}
 
 			if ( cfm_is_logged_in() ) {
-				add_submenu_page( $main_menu_slug, 'Categories', 'Categories', 'manage_categories', admin_url( 'edit-tags.php?taxonomy=captivate_category' ), '' );
-				add_submenu_page( $main_menu_slug, 'Tags', 'Tags', 'manage_categories', admin_url( 'edit-tags.php?taxonomy=captivate_tag' ), '' );
+				add_submenu_page( $main_menu_slug, 'Categories', 'Categories', 'manage_categories', admin_url( 'edit-tags.php?taxonomy=captivate_category' ), null );
+				add_submenu_page( $main_menu_slug, 'Tags', 'Tags', 'manage_categories', admin_url( 'edit-tags.php?taxonomy=captivate_tag' ), null );
 			}
 
 			if ( ! class_exists( 'PW_Admin_UI' ) || class_exists( 'PW_Admin_UI' ) && 'customersupport' == pwaui_current_user_login() ) :
-				add_submenu_page( $main_menu_slug, 'Authentication', 'Authentication', 'manage_options', 'cfm-hosting-credentials', array( 'CFMH_Hosting_Dashboard_Admin', 'user_credentials' ), 'dashicons-admin-page' );
+				add_submenu_page( $main_menu_slug, 'Authentication', 'Authentication', 'manage_options', 'cfm-hosting-credentials', array( 'CFMH_Hosting_Dashboard_Admin', 'user_credentials' ), null );
 			endif;
 
 		}

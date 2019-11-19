@@ -25,13 +25,16 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 		 * @return void
 		 */
 		public static function publish_episode_save() {
-
-			if ( ! isset( $_POST['_sec'] ) || ! wp_verify_nonce( $_POST['_sec'], '_sec_action' ) ) {
+			
+			$post_id = isset( $_POST['post_id'] ) ? sanitize_text_field( wp_unslash( $_POST['post_id'] ) ) : 0;
+			$post_id = (int) $post_id;
+			
+			if ( ! isset( $_POST['_sec'] ) || ! wp_verify_nonce( $_POST['_sec'], '_sec_action_' . $post_id ) ) {
 
 				wp_die( __( "Cheatin' uh?" ) );
 				exit;
 			} else {
-
+				
 				$episode_info = array();
 				$response    = '0';
 				$errors      = 0;
@@ -39,7 +42,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 				if ( isset( $_POST['show_id'] ) ) {
 
 					// required fields.
-					if ( '' == $_POST['media_id'] ) {
+					if ( '' == $_POST['media_id'] && ! isset( $_POST['episode_draft'] ) ) {
 						++$errors; }
 					if ( '' == $_POST['post_title'] ) {
 						++$errors; }
@@ -64,11 +67,6 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						'post_author'  => (int) $post_author,
 						'post_type'    => 'captivate_podcast',
 					);
-
-					$post_id = isset( $_POST['post_id'] ) ? $_POST['post_id'] : '';
-					if ( isset( $_POST['episode_update'] ) && '' != $post_id ) {
-						$post_data['ID'] = $post_id;
-					}
 					
 					// Post date and status.
 					$post_datetime = sanitize_text_field( wp_unslash( $_POST['publish_date'] ) ) . ' ' . sanitize_text_field( wp_unslash( $_POST['publish_time'] ) );
@@ -78,15 +76,19 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 					$post_date_publish = new DateTime( $post_datetime );
 					if ( $post_date_publish > $current_date ) {
 						$post_data['post_status'] = 'future';
+						$episode_info['status']  = 'Future';
 					} else {
 						$post_data['post_status'] = 'publish';
+						$episode_info['status']  = 'Published';
 					}
 					if ( isset( $_POST['episode_draft'] ) ) {
 						$post_data['post_status'] = 'draft';
+						$episode_info['status']  = 'Draft';
 					}
 
 					if ( isset( $_POST['new_post_name'] ) ) {
 						$post_data['post_name'] = sanitize_title( wp_unslash( $_POST['new_post_name'] ) );
+						$episode_info['slug'] = sanitize_title( wp_unslash( $_POST['new_post_name'] ) );
 					}
 
 					$post_data['post_date']     = $post_datetime;
@@ -94,16 +96,17 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
 					// Insert the post into the database if no error.
 					if ( $errors > 0 ) {
-						if ( ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) && '' != $post_id ) {
-							wp_redirect( esc_url( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=1" ) ) );
+						if ( ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) && 0 != $post_id ) {
+							wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=1" ) );
 						} else {
-							wp_redirect( esc_url( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=1' ) ) );
+							wp_redirect( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=1' ) );
 						}
 					} else {
 						
 						$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
 
-						if ( ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) && '' != $post_id ) {
+						if ( 0 != $post_id ) {
+							$post_data['ID'] = $post_id;
 							wp_update_post( $post_data );
 							$episode_info['episodes_id'] = $cfm_episode_id;
 						} else {
@@ -234,7 +237,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 							update_post_meta( $post_id, 'cfm_episode_media_url', '' );
 						}
 
-						$episode_info['title']     = $itunes_title;
+						$episode_info['title']     = $post_title;
 						$episode_info['shownotes'] = wp_filter_post_kses( $_POST['post_content'] );
 						$episode_info['date']      = $post_datetime;
 						$episode_info['via_sync']  = true;
