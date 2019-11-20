@@ -783,9 +783,44 @@ jQuery( document ).ready(
 
 				e.preventDefault();
 
-				var tags = $( '#website_tags' ).val();
-
-				if ( tags != '' ) {
+				var tags = $( '#website_tags' ).val(),
+					tags_array = tags.split(","),
+					tags_input = [],
+					tags_input_lower = [],
+					tags_existing = [];
+				
+				for (i=0;i<tags_array.length;i++){
+					tags_input_lower.push($.trim(tags_array[i].toLowerCase()));
+				}
+				
+				$('.cfm-website-tags-wrap ul li label').each( function() {
+					var tags_check = $.trim($(this).text().toLowerCase());
+					
+					// check mark existing tags
+					if($.inArray(tags_check, tags_input_lower) !== -1) {
+						$(this).find('input[type="checkbox"]').prop('checked', true);
+					}
+					/*else {
+						// uncheck if removed from input
+						if ( $(this).find('input[type="checkbox"]:checked').length > 0 ) {
+							$(this).find('input[type="checkbox"]').prop('checked', false);
+						}
+					}*/
+					
+					tags_existing.push(tags_check);
+				});
+				
+				// get new tags
+				for (i=0;i<tags_array.length;i++){
+					var new_tags_lower = $.trim(tags_array[i].toLowerCase());
+					
+					if($.inArray(new_tags_lower, tags_existing) == -1) {
+						tags_input.push($.trim(tags_array[i]));
+					}
+				
+				}
+				
+				if ( tags_input.length !== 0 ) {
 
 					$.ajax(
 						{
@@ -793,12 +828,10 @@ jQuery( document ).ready(
 							type: 'post',
 							data: {
 								action: 'add-tags',
-								tags: tags,
+								tags: tags_input.toString(),
 								_nonce: cfmsync.ajaxnonce
 							},
 							success: function( response ) {
-
-
 								if ( 'error' == response ) {
 									alert( "Something went wrong. Please contact support." );
 								} else {
@@ -810,7 +843,10 @@ jQuery( document ).ready(
 						}
 					);
 				}
-
+				else {
+					$( '#website_tags' ).val( "" );
+				}
+				
 				e.preventDefault();
 
 			}

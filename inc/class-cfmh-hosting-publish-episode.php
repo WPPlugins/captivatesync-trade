@@ -187,36 +187,36 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						update_post_meta( $post_id, 'cfm_episode_itunes_subtitle', sanitize_text_field( wp_unslash( $_POST['itunesSubtitle'] ) ) );
 
 						// Episode season.
-						$episode_info['episode_season'] = sanitize_text_field( $_POST['itunesEpisodeSeason'] );
+						$episode_info['episode_season'] = sanitize_text_field( wp_unslash( $_POST['itunesEpisodeSeason'] ) );
 						update_post_meta( $post_id, 'cfm_episode_itunes_season', sanitize_text_field( wp_unslash( $_POST['itunesEpisodeSeason'] ) ) );
 
 						// Episode number.
-						$episode_info['episode_number'] = sanitize_text_field( $_POST['itunesEpisodeNumber'] );
+						$episode_info['episode_number'] = sanitize_text_field( wp_unslash( $_POST['itunesEpisodeNumber'] ) );
 						update_post_meta( $post_id, 'cfm_episode_itunes_number', sanitize_text_field( wp_unslash( $_POST['itunesEpisodeNumber'] ) ) );
 
 						// Episode type.
-						$episode_info['episode_type'] = sanitize_text_field( $_POST['itunesEpisodeType'] );
+						$episode_info['episode_type'] = sanitize_text_field( wp_unslash( $_POST['itunesEpisodeType'] ) );
 						update_post_meta( $post_id, 'cfm_episode_itunes_type', sanitize_text_field( wp_unslash( $_POST['itunesEpisodeType'] ) ) );
 
 						// Episode explicit.
-						$episode_info['explicit'] = sanitize_text_field( $_POST['itunesExplicit'] );
+						$episode_info['explicit'] = sanitize_text_field( wp_unslash( $_POST['itunesExplicit'] ) );
 						update_post_meta( $post_id, 'cfm_episode_itunes_explicit', sanitize_text_field( wp_unslash( $_POST['itunesExplicit'] ) ) );
 
 						// Donation link.
-						$episode_info['donation_link'] = sanitize_text_field( $_POST['donationLink'] );
+						$episode_info['donation_link'] = sanitize_text_field( wp_unslash( $_POST['donationLink'] ) );
 						update_post_meta( $post_id, 'cfm_episode_donation_link', sanitize_text_field( wp_unslash( $_POST['donationLink'] ) ) );
 
 						// Donation label.
-						$episode_info['donation_label'] = sanitize_text_field( $_POST['donationLabel'] );
+						$episode_info['donation_text'] = sanitize_text_field( wp_unslash( $_POST['donationLabel'] ) );
 						update_post_meta( $post_id, 'cfm_episode_donation_label', sanitize_text_field( wp_unslash( $_POST['donationLabel'] ) ) );
 
 						// Episode summary.
 						if ( isset( $_POST['itunesSummary'] ) ) {
-							$episode_info['summary'] = sanitize_text_field( $_POST['itunesSummary'] );
-							update_post_meta( $post_id, 'cfm_episode_itunes_summary', wp_filter_post_kses( $_POST['itunesSummary'] ) );
+							$episode_info['summary'] = wp_unslash( wp_filter_kses( $_POST['itunesSummary'] ) );
+							update_post_meta( $post_id, 'cfm_episode_itunes_summary', wp_unslash( wp_filter_kses( $_POST['itunesSummary'] ) ) );
 						} else {
-							$episode_info['summary'] = wp_filter_post_kses( $_POST['post_content'] );
-							update_post_meta( $post_id, 'cfm_episode_itunes_summary', wp_filter_post_kses( $_POST['post_content'] ) );
+							$episode_info['summary'] = wp_unslash( wp_filter_kses( $_POST['post_content'] ) );
+							update_post_meta( $post_id, 'cfm_episode_itunes_summary', wp_unslash( wp_filter_kses( $_POST['post_content'] ) ) );
 						}
 
 						// Audio file.
@@ -238,7 +238,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						}
 
 						$episode_info['title']     = $post_title;
-						$episode_info['shownotes'] = wp_filter_post_kses( $_POST['post_content'] );
+						$episode_info['shownotes'] = wp_unslash( wp_filter_post_kses( $_POST['post_content'] ) );
 						$episode_info['date']      = $post_datetime;
 						$episode_info['via_sync']  = true;
 
