@@ -293,7 +293,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
 								if ( isset( $body->success ) && $body->record ) {
 									
-									update_post_meta( $post_id, 'cfm_episode_id', $body->record->id );
+									update_post_meta( $post_id, 'cfm_episode_id', $body->record->id ? $body->record->id : $body->record->episodes_id );
 									update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
 
 									wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=2" ) );

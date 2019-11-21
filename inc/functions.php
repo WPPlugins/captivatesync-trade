@@ -377,6 +377,7 @@ if ( ! function_exists( 'cfm_remove_show' ) ) :
 			'post_type'      => 'captivate_podcast',
 			'posts_per_page' => -1,
 			'order'          => 'DESC',
+			'post_status'    => array( 'publish', 'draft', 'future', 'private' ),
 			'meta_query'     => array(
 				array(
 					'key'     => 'cfm_show_id',
@@ -488,8 +489,8 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					$captivate_episodes_data = array();
 
 					foreach ( $captivate_episodes as $captivate_episode ) {
-						$captivate_episodes_data[ $captivate_episode->id ] = array(
-							'id'                 => $captivate_episode->id,
+						$captivate_episodes_data[ $captivate_episode->id ? $captivate_episode->id : $capitvate_episode->episodes_id ] = array(
+							'id'                 => $captivate_episode->id ? $captivate_episode->id : $capitvate_episode->episodes_id,
 							'shows_id'           => $captivate_episode->shows_id,
 							'media_id'           => $captivate_episode->media_id,
 							'title'              => $captivate_episode->title,
@@ -522,6 +523,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 						'post_type'      => 'captivate_podcast',
 						'posts_per_page' => -1,
 						'order'          => 'DESC',
+						'post_status'    => array( 'publish', 'draft', 'future', 'private' ),
 						'meta_query'     => array(
 							array(
 								'key'     => 'cfm_show_id',
@@ -663,6 +665,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								'post_type'      => 'captivate_podcast',
 								'posts_per_page' => 1,
 								'order'          => 'DESC',
+								'post_status'    => array( 'publish', 'draft', 'future', 'private' ),
 								'meta_query'     => array(
 									array(
 										'key'     => 'cfm_episode_id',
@@ -695,6 +698,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					// insert to WP.
 					$to_insert = array_diff_key( $captivate_episodes_data, $episodes_ids );
 					
+
 					if ( ! empty( $to_insert ) ) {
 
 						foreach ( $to_insert as $result ) {
@@ -727,7 +731,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							$inserted_pid = wp_insert_post( $post_data );
 
 							update_post_meta( $inserted_pid, 'cfm_show_id', $result['shows_id'] );
-							update_post_meta( $inserted_pid, 'cfm_episode_id', $result['id'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_id', $result['id']);
 							update_post_meta( $inserted_pid, 'cfm_episode_media_id', $result['media_id'] );
 							update_post_meta( $inserted_pid, 'cfm_episode_media_url', $result['media_url'] );
 							update_post_meta( $inserted_pid, 'cfm_episode_artwork', $result['episode_art'] );

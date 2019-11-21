@@ -43,7 +43,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 			if ( array_key_exists( $queried_object_id, $index_pages ) && $query->is_main_query() ) {
 
-				add_filter( 'template_include', 'portfolio_page_template', 99 );
+				add_filter( 'template_include', 'captivate_sync_set_index_page', 99 );
 
 				/**
 				 * Index page
@@ -52,7 +52,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 				 * @param string $template  Template for index.
 				 * @return new template
 				 */
-				function portfolio_page_template( $template ) {
+				function captivate_sync_set_index_page( $template ) {
 
 					$new_template = locate_template( array( 'index.php' ) );
 					if ( '' != $new_template ) {
