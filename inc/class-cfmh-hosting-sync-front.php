@@ -17,6 +17,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 	class CFMH_Hosting_Sync_Front {
 
 		static $page_id = 0;
+		static $is_index_page = false;
 
 		/**
 		 * Index page
@@ -39,11 +40,14 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					}
 				}
 			}
+			
 			$queried_object_id = $query->queried_object_id; // current page id.
 
 			if ( array_key_exists( $queried_object_id, $index_pages ) && $query->is_main_query() ) {
+				
+				self::$is_index_page = true;
 
-				add_filter( 'template_include', 'captivate_sync_set_index_page', 99 );
+				add_filter( 'template_include', 'cfm_index_page_template', 99 );
 
 				/**
 				 * Index page
@@ -52,7 +56,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 				 * @param string $template  Template for index.
 				 * @return new template
 				 */
-				function captivate_sync_set_index_page( $template ) {
+				function cfm_index_page_template( $template ) {
 
 					$new_template = locate_template( array( 'index.php' ) );
 					if ( '' != $new_template ) {
@@ -62,8 +66,6 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 				}
 
 				$show_id = $index_pages[ $queried_object_id ];
-
-				$queried_object_id = $query->queried_object_id;
 
 				add_filter( 'pre_option_page_for_posts', array( 'CFMH_Hosting_Sync_Front', 'pre_option_page_for_posts_function' ) );
 				add_filter( 'pre_option_show_on_front', array( 'CFMH_Hosting_Sync_Front', 'pre_option_show_on_front_function' ) );
@@ -97,6 +99,25 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 */
 		public static function pre_option_show_on_front_function() {
 			return 'page';
+		}
+		
+		/**
+		 * Index page title
+		 *
+		 * @since 1.0
+		 * @param array $title_parts
+		 * @return $title_parts
+		 */
+		public static function index_page_title( $title_parts ) {
+			
+			if ( self::$is_index_page ) {
+			
+				$title_parts['title'] = get_the_title( self::$page_id );
+			
+			}
+			
+			return $title_parts;
+			
 		}
 
 		/**
@@ -134,37 +155,43 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 * @return string
 		 */
 		public static function content_filter( $content ) {
+			
+			if ( ! class_exists( 'PWFT' ) ) {
+				
+				$output    = '';
+				$page_id   = self::$page_id;
+				$post_id   = get_the_ID();
+				$post_type = get_post_type( $post_id );
 
-			$output    = '';
-			$page_id   = self::$page_id;
-			$post_id   = get_the_ID();
-			$post_type = get_post_type( $post_id );
+				if ( 'captivate_podcast' == $post_type ) {
 
-			if ( 'captivate_podcast' == $post_type ) {
+					global $wpdb;
+					$table_name     = $wpdb->prefix . 'cfm_shows';
+					$page_show_id   = $wpdb->get_row( $wpdb->prepare( "SELECT show_id FROM $table_name WHERE cfm_option = %s AND cfm_value = %s", 'index_page', $page_id ) );
+					$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
 
-				global $wpdb;
-				$table_name     = $wpdb->prefix . 'cfm_shows';
-				$page_show_id   = $wpdb->get_row( $wpdb->prepare( "SELECT show_id FROM $table_name WHERE cfm_option = %s AND cfm_value = %s", 'index_page', $page_id ) );
-				$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
+					$index_page = null !== $page_show_id ? cfm_get_show_info( $page_show_id->show_id, 'index_page' ) : 0;
 
-				$index_page = null !== $page_show_id ? cfm_get_show_info( $page_show_id->show_id, 'index_page' ) : 0;
+					if ( $page_id === (int) $index_page ) {
+						$output .= '<h2 class="entry-title"><a href="' . get_permalink() . '" rel="bookmark">' . get_the_title() . '</a></h2>';
+					}
 
-				if ( $page_id === (int) $index_page && ! class_exists( 'PWFT' ) ) {
-					$output .= '<h2 class="entry-title"><a href="' . get_permalink() . '" rel="bookmark">' . get_the_title() . '</a></h2>';
+					$output .= '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
+
+					$output .= $content;
+
+					if ( $page_id === (int) $index_page ) {
+						$output .= '<a href="' . get_permalink() . '" rel="bookmark">Listen to this episode</a></h2>';
+					}
+					
+				} else {
+					$output .= $content;
 				}
-
-				$output .= '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
-
-				$output .= $content;
-
-				if ( $page_id === (int) $index_page && ! class_exists( 'PWFT' ) ) {
-					$output .= '<a href="' . get_permalink() . '" rel="bookmark">Listen to this episode</a></h2>';
-				}
+				return $output;
 			} else {
-				$output = $content;
+				return $content;
 			}
-
-			return $output;
+			
 		}
 
 		/**

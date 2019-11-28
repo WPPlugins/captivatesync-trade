@@ -60,10 +60,10 @@ if ( ! function_exists( 'cfm_get_show_page' ) ) :
 			}
 		}
 
-		$index_page = ( $show_id ) ? $show_ids[ $show_id ] : 0;
+		$index_page = ( $show_id ) ? $show_ids[ $show_id ] : '0';
 
 		if ( 'slug' === $option ) {
-			$page = ( 0 !== $index_page ) ? get_post_field( 'post_name', $index_page ) : 'captivate-podcast';
+			$page = ( '0' == $index_page || '' == $index_page ) ? 'captivate-podcast' : get_post_field( 'post_name', $index_page );
 		} else {
 			$page = $index_page;
 		}
