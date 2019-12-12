@@ -46,11 +46,14 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						++$errors; }
 					if ( '' == $_POST['post_title'] ) {
 						++$errors; }
-					if ( '' == $_POST['post_content'] || '<p><br></p>' == $_POST['post_content'] ) {
+					if ( ('' == $_POST['post_content'] || '<p><br></p>' == $_POST['post_content']) && 'off' == $_POST['enable_wordpress_editor']) {
+						++$errors; }
+					if ( ('' == $_POST['post_content_wp']) && isset($_POST['enable_wordpress_editor']) && 'on' == $_POST['enable_wordpress_editor']) {
 						++$errors; }
 
 					$itunes_title = isset( $_POST['itunesTitle'] ) ? sanitize_text_field( wp_unslash( $_POST['itunesTitle'] ) ) : '';
 					$post_title   = isset( $_POST['post_title'] ) ? sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) : '';
+					$enable_wordpress_editor = isset( $_POST['enable_wordpress_editor'] ) ? sanitize_text_field( wp_unslash( $_POST['enable_wordpress_editor'] ) ) : 'off';
 
 					if ( $post_title != $itunes_title && '' != $itunes_title ) {
 						$itunes_title = $itunes_title;
@@ -63,7 +66,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 					
 					$post_data = array(
 						'post_title'   => sanitize_text_field( wp_unslash( $post_title ) ),
-						'post_content' => wp_filter_post_kses( $_POST['post_content'] ),
+						'post_content' => $enable_wordpress_editor == 'on' ? wp_filter_post_kses( $_POST['post_content_wp'] ) : wp_filter_post_kses( $_POST['post_content'] ),
 						'post_author'  => (int) $post_author,
 						'post_type'    => 'captivate_podcast',
 					);
@@ -145,6 +148,9 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						$episode_info['shows_id'] = sanitize_text_field( wp_unslash( $_POST['show_id'] ) );
 						update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
 
+						// use wordpress editor
+						update_post_meta( $post_id, 'cfm_enable_wordpress_editor', sanitize_text_field( wp_unslash( $enable_wordpress_editor ) ) );
+
 						// iTunes title.
 						$episode_info['itunes_title'] = $itunes_title;
 						update_post_meta( $post_id, 'cfm_episode_itunes_title', $itunes_title );
@@ -210,6 +216,14 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						$episode_info['donation_text'] = sanitize_text_field( wp_unslash( $_POST['donationLabel'] ) );
 						update_post_meta( $post_id, 'cfm_episode_donation_label', sanitize_text_field( wp_unslash( $_POST['donationLabel'] ) ) );
 
+						// SEO title.
+						$episode_info['seo_title'] = sanitize_text_field( wp_unslash( $_POST['seoTitle'] ) );
+						update_post_meta( $post_id, 'cfm_episode_seo_title', sanitize_text_field( wp_unslash( $_POST['seoTitle'] ) ) );
+
+						// SEO description.
+						$episode_info['seo_description'] = sanitize_text_field( wp_unslash( $_POST['seoDescription'] ) );
+						update_post_meta( $post_id, 'cfm_episode_seo_description', sanitize_text_field( wp_unslash( $_POST['seoDescription'] ) ) );
+
 						// Episode summary.
 						if ( isset( $_POST['itunesSummary'] ) ) {
 							$episode_info['summary'] = wp_unslash( wp_filter_kses( $_POST['itunesSummary'] ) );
@@ -235,6 +249,18 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						} else {
 
 							update_post_meta( $post_id, 'cfm_episode_media_url', '' );
+						}
+						
+						if ( isset( $_POST['media_type'] ) ) {
+							update_post_meta( $post_id, 'cfm_episode_media_type', sanitize_text_field( wp_unslash( $_POST['media_type'] ) ) );
+						}
+						
+						if ( isset( $_POST['media_size'] ) ) {
+							update_post_meta( $post_id, 'cfm_episode_media_size', sanitize_text_field( wp_unslash( $_POST['media_size'] ) ) );
+						}
+						
+						if ( isset( $_POST['media_duration'] ) ) {
+							update_post_meta( $post_id, 'cfm_episode_media_duration', sanitize_text_field( wp_unslash( $_POST['media_duration'] ) ) );
 						}
 
 						$episode_info['title']     = $post_title;

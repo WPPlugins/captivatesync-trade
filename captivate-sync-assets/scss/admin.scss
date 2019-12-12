@@ -334,6 +334,17 @@ EPISODE PUBLISH
 	display: none;
 }
 
+.cfm-seo-description-count {
+	height: 10px;
+	background: #e9ecef;
+	margin-top: 5px;
+	border-radius: 3px;
+	.cfm-seo-description-progress {
+		height: 10px;
+		border-radius: 3px;
+	}
+}
+
 .cfm-episode-settings-left #artwork-dropzone {
 	position: absolute;
 	width: 100%;

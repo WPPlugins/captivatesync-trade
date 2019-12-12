@@ -27,6 +27,7 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	$post_title      = get_the_title( $episode_id );
 	$post_name       = get_post_field( 'post_name', $episode_id );
 	$post_author     = get_post_field( 'post_author', $episode_id );
+	$editor_type 	 = get_post_meta( $episode_id, 'cfm_enable_wordpress_editor', true);
 	$itunes_title    = get_post_meta( $episode_id, 'cfm_episode_itunes_title', true );
 	$itunes_subtitle = get_post_meta( $episode_id, 'cfm_episode_itunes_subtitle', true );
 	$itunes_summary  = get_post_meta( $episode_id, 'cfm_episode_itunes_summary', true );
@@ -36,6 +37,9 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	$itunes_explicit = get_post_meta( $episode_id, 'cfm_episode_itunes_explicit', true );
 	$donation_link   = get_post_meta( $episode_id, 'cfm_episode_donation_link', true );
 	$donation_label  = get_post_meta( $episode_id, 'cfm_episode_donation_label', true );
+	$seo_title       = get_post_meta( $episode_id, 'cfm_episode_seo_title', true );
+	$seo_description = get_post_meta( $episode_id, 'cfm_episode_seo_description', true );
+
 
 	$media_id        = get_post_meta( $episode_id, 'cfm_episode_media_id', true );
 	$media_url       = get_post_meta( $episode_id, 'cfm_episode_media_url', true );
@@ -44,6 +48,16 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	$media_duration  = get_post_meta( $episode_id, 'cfm_episode_media_duration', true );
 
 	$image_id = get_post_meta( $episode_id, '_thumbnail_id', true );
+	$seo_description_width = $seo_description ? (strlen($seo_description) / 155 * 100) : 0;
+	$seo_description_width = $seo_description_width >= 100 ? 100 : $seo_description_width;
+	$seo_description_color = "orange";
+	
+	if($seo_description_width >= 50 && $seo_description_width <= 99) {
+		$seo_description_color = "#29ab57";
+	} else if($seo_description_width >= 100) {
+		$seo_description_color = "#dc3545";
+	}
+
 	?>
 
 	<div class="container-fluid">
@@ -71,22 +85,22 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 						$response = isset( $_GET['response'] ) ? sanitize_text_field( wp_unslash( $_GET['response'] ) ) : 0;
 						
 						if ( 1 == $response ) {
-							echo '<div class="row"><div class="col-12"><div class="cfm-error"><p><strong>ERROR:</strong> Please fill in the required fields.</p></div></div></div>';}
+							echo '<div class="row"><div class="col-12"><div class="cfm-error alert alert-danger"><strong>ERROR:</strong> Please fill in the required fields.</div></div></div>';}
 		
 						if ( 2 == $response ) {
-							echo '<div class="row"><div class="col-12"><div class="cfm-success"><p>Episode published and synchronized to your Captivate account, too</p></div></div></div>';}
+							echo '<div class="row"><div class="col-12"><div class="cfm-success alert alert-info">Episode published and synchronized to your Captivate account, too. <a href="' . esc_url( get_permalink($episode_id) ).'" target="_blank">View Episode</a></div></div></div>';}
 
 						if ( 3 == $response ) {
-							echo '<div class="row"><div class="col-12"><div class="cfm-success"><p>Episode updated and synchronized to your Captivate account, too</p></div></div></div>';}
+							echo '<div class="row"><div class="col-12"><div class="cfm-success alert alert-info">Episode updated and synchronized to your Captivate account, too. <a href="' . esc_url( get_permalink($episode_id) ).'" target="_blank">View Episode</a></div></div></div>';}
 
 						if ( 4 == $response ) {
-							echo '<div class="row"><div class="col-12"><div class="cfm-error"><p><strong>ERROR:</strong> You haven\'t got the right access to this show.</p></div></div></div>';}
+							echo '<div class="row"><div class="col-12"><div class="cfm-error alert alert-danger"><strong>ERROR:</strong> You haven\'t got the right access to this show.</div></div></div>';}
 
 						if ( 5 == $response ) {
-							echo '<div class="row"><div class="col-12"><div class="cfm-error"><p><strong>ERROR:</strong> There\'s no selected show.</p></div></div></div>';}
+							echo '<div class="row"><div class="col-12"><div class="cfm-error alert alert-danger"><strong>ERROR:</strong> There\'s no selected show.</div></div></div>';}
 
 						if ( 6 == $response ) {
-							echo '<div class="row"><div class="col-12"><div class="cfm-error"><p><strong>ERROR:</strong> API error, please contact support with error code 12.</p></div></div></div>';}
+							echo '<div class="row"><div class="col-12"><div class="cfm-error alert alert-danger"><strong>ERROR:</strong> API error, please contact support with error code 12.</div></div></div>';}
 						?>
 						
 						
@@ -242,9 +256,9 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											</div>
 										</div>
 
-										<!-- <div class="cfm-field-heading mt-5">Website Details</div> -->
+										<div class="cfm-field-heading mt-5">Website Information</div>
 										
-										<div class="cfm-field-group cfm-featured-image-upload mt-5">
+										<div class="cfm-field-group cfm-featured-image-upload mt-4">
 										
 											<label for="website_featured_image">WEBSITE FEATURED IMAGE <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Featured Image."></i></label>
 										
@@ -253,21 +267,13 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											<input type="hidden" name="featured_image" id="featured-image" value="<?php echo esc_attr( $image_id ); ?>" class="regular-text" />
 											
 											<div class="row">
-												<div class="col-xl-1"></div>
-												<div class="col-xl-10 text-center">
+												<!-- <div class="col-xl-1"></div> -->
+												<div class="col-xl-12 text-center">
 													<input type="button" class="btn btn-outline-success mt-2" id="<?php echo ( $featured_image ) ? 'featured-image-remove' : 'featured-image-upload'; ?>" value="<?php echo ( $featured_image ) ? 'Remove featured image' : 'Set featured image'; ?>">
 												</div>
-												<div class="col-xl-1"></div>
+												<!-- <div class="col-xl-1"></div> -->
 											</div>
 											
-										</div>
-										
-										<div class="cfm-field cfm-episode-slug mt-4">
-											<label for="post_name">WEBSITE PERMALINK <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Episode slug."></i> <a id="cfm-edit-slug" class="ml-2" href="javascript:void(0);">Edit</a></label>
-											
-											<input type="text" class="form-control" id="post_name" name="post_name" value="<?php echo esc_attr( $post_name ); ?>" disabled="disabled">
-											
-											<input type="hidden" id="new_post_name" name="new_post_name" value="<?php echo $is_edit ? esc_attr( $post_name ) : ''; ?>">
 										</div>
 										
 										<?php if ( current_user_can( 'edit_others_posts' ) ) : ?>
@@ -407,7 +413,19 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 										</div>
 										
 										<div class="cfm-field cfm-show-description mt-4">
-											<label for="post_content">EPISODE SHOW NOTES</label>
+
+											<div class="row align-items-center">
+												<div class="col-sm-6">
+													<label for="post_content">EPISODE SHOW NOTES</label>
+												</div>
+												
+												<div class="col-sm-6">
+													<div class="custom-control custom-switch float-right">
+														<input name="enable_wordpress_editor" type="checkbox" <?php echo $editor_type == 'on' ? 'checked' : ''; ?> class="custom-control-input" id="enable_wordpress_editor">
+														<label class="custom-control-label" for="enable_wordpress_editor">Use WordPress Editor</label>
+													</div>
+												</div>
+											</div>
 											
 											<?php
 											$content = '';
@@ -416,21 +434,33 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 												$content = $post->post_content;
 											}
 											?>
-											
-											<div id="cfm-field-wpeditor"><?php echo $content; ?></div>
-											
-											<textarea name="post_content" class="hidden"><?php echo $content; ?></textarea>
+
+											<div class="cfm-show-captivate-editor <?php echo $editor_type != 'on' ? '' : 'hidden'; ?>">
+												
+												<div id="cfm-field-wpeditor"><?php echo wpautop($content); ?></div>
+												
+												<textarea name="post_content" id="post_content" class="hidden"><?php echo wpautop($content); ?></textarea>
+												
+											</div>
+
+											<div class="cfm-show-wordpress-editor <?php echo $editor_type == 'on' ? '' : 'hidden'; ?>">
+												<?php
+												$settings = array( 'editor_height' => 250 );
+												$editor_id = 'post_content_wp';
+												wp_editor( $content, $editor_id, $settings );
+												?>
+											</div>
 
 										</div>
 										
 										<div class="cfm-field cfm-itunes-summary-check mt-4">
 											<label class="label-checkbox">
-												<input type="checkbox" class="form-checkbox" id="itunes_summary_check" value="" <?php echo ( $is_edit && $itunes_summary != $content ) ? 'checked="checked"' : ''; ?>> 
+												<input type="checkbox" class="form-checkbox" id="itunes_summary_check" value="" <?php echo ( $is_edit && $itunes_summary != $content && '' != $itunes_summary ) ? 'checked="checked"' : ''; ?>> 
 												Would you like to use an iTunes episode summary? <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Optional summary for use in Apple Podcasts. Sorry, no HTML or links."></i>
 											</label>
 										</div>
 										
-										<div class="cfm-field cfm-itunes-summary mt-2 hidden"<?php echo ( $is_edit && $itunes_summary != $content ) ? ' style="display: block;"' : ''; ?>>
+										<div class="cfm-field cfm-itunes-summary mt-2 hidden"<?php echo ( $is_edit && $itunes_summary != $content && '' != $itunes_summary ) ? ' style="display: block;"' : ''; ?>>
 											<label for="itunesSummary">ITUNES EPISODE SUMMARY</label>
 											<textarea rows="4" class="form-control" name="itunesSummary" id="itunesSummary"><?php echo esc_attr( $itunes_summary ); ?></textarea>
 										</div>
@@ -551,6 +581,32 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											
 										</div>
 										
+										<div class="cfm-field-heading mt-5">Episode Page SEO</div>
+
+										<div class="cfm-field cfm-seo-title mt-4">
+											<label for="seoTitle">SEO TITLE <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="The title shown in search engine results and social shares (defaults to your episode title if empty)."></i></label>
+											
+											<input type="text" class="form-control" id="seoTitle" name="seoTitle" value="<?php echo esc_attr( $seo_title ); ?>">
+										</div>
+
+										<div class="cfm-field cfm-seo-description mt-4">
+											<label for="seoDescription">SEO DESCRIPTION <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="The description shown in search engine results and social shares."></i></label>
+											
+											<textarea class="form-control" id="seoDescription" name="seoDescription"><?php echo esc_attr( $seo_description ); ?></textarea>
+
+											<div class="cfm-seo-description-count">
+												<div class="cfm-seo-description-progress" style="width: <?php echo $seo_description_width; ?>%; background: <?php echo $seo_description_color; ?>"></div>
+											</div>
+
+										</div>
+
+										<div class="cfm-field cfm-episode-slug mt-4">
+											<label for="post_name">EPISODE PERMALINK <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="The page specific URL."></i> <a id="cfm-edit-slug" class="ml-2" href="javascript:void(0);">Edit</a></label>
+											
+											<input type="text" class="form-control" id="post_name" name="post_name" value="<?php echo esc_attr( $post_name ); ?>" disabled="disabled">
+											
+											<input type="hidden" id="new_post_name" name="new_post_name" value="<?php echo $is_edit ? esc_attr( $post_name ) : ''; ?>">
+										</div>
 									
 									</div>
 								</div>

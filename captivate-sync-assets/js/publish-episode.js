@@ -615,6 +615,21 @@ jQuery( document ).ready(
 			}
 		);
 
+		// change content editor
+		$( document ).on(
+			'click',
+			'#enable_wordpress_editor',
+			function(e) {
+				if ( this.checked ) {
+					$( '.cfm-show-captivate-editor' ).addClass('hidden');
+					$( '.cfm-show-wordpress-editor' ).removeClass('hidden');
+				} else {
+					$( '.cfm-show-captivate-editor' ).removeClass('hidden');
+					$( '.cfm-show-wordpress-editor' ).addClass('hidden');
+				}
+			}
+		);
+
 		// submit validation.
 		$( document ).on(
 			'submit',
@@ -624,6 +639,7 @@ jQuery( document ).ready(
 				var clicked_button = $(document.activeElement).attr("name");
 				var post_title 	 = $( '#post_title' ).val(),
 				shownotes        = $( 'textarea[name=post_content]' ).val(),
+				wordpress_editor_shownotes = tinymce.activeEditor.getContent(),
 				media_id         = $( 'input[name=media_id]' ).val(),
 				errors           = 0;
 				if ( media_id == '' && clicked_button != "episode_draft") {
@@ -636,7 +652,7 @@ jQuery( document ).ready(
 					$( '<div id="post_title-error" class="cfm-field-error-text">You must enter a title for your episode.</div>' ).insertAfter( '#post_title' );
 					errors += 1;
 				}
-				if ( shownotes == '' || shownotes == '<p><br></p>' ) {
+				if ( (shownotes == '' || shownotes == '<p><br></p>') && (wordpress_editor_shownotes == '')) {
 					$( '#cfm-field-wpeditor' ).addClass( 'cfm-field-error' );
 					$( '.cfm-show-description .ql-toolbar.ql-snow' ).addClass( 'cfm-field-error' );
 					$( '<div id="shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#cfm-field-wpeditor' );
@@ -661,6 +677,23 @@ jQuery( document ).ready(
 					$(this).removeClass( 'cfm-field-error' );
 					$( '#post_title-error' ).remove();
 				}
+			}
+		);
+
+		$ ( document ).on(
+			'keyup',
+			'#seoDescription',
+			function(e) {
+				var seo_description_width = $(this).val().length < 155 ? $(this).val().length / 155 * 100 : 100;
+				var seo_description_color = "orange";
+				if(seo_description_width >= 50 && seo_description_width <= 99) {
+					seo_description_color = "#29ab57";
+				} else if(seo_description_width >= 100) {
+					seo_description_color = "#dc3545";
+				}
+				$('.cfm-seo-description-progress').css( "background-color", seo_description_color );
+				$('.cfm-seo-description-progress').css( "width", seo_description_width + '%' );
+
 			}
 		);
 
@@ -713,7 +746,7 @@ jQuery( document ).ready(
 				} else {
 					$( '#post_name' ).prop( 'disabled', false );
 					$( '#post_name' ).focus();
-					$( this ).text( 'Save' );
+					$( this ).text( 'Save Permalink' );
 					$( this ).addClass( 'active' );
 				}
 			}

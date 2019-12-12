@@ -514,7 +514,9 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							'donation_text'      => $captivate_episode->donation_text,
 							'website_title'      => $captivate_episode->website_title,
 							'media_url'          => $captivate_episode->media_url,
-							'slug'				 => $captivate_episode->slug
+							'slug'				 => $captivate_episode->slug,
+							'seo_title'			 => $captivate_episode->seo_title,
+							'seo_description'    => $captivate_episode->seo_description
 						);
 					}
 					
@@ -568,7 +570,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 									'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
 								);
 
-								if($captivate_episodes_data[ $cfm_episode_id ]['slug'] && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== null) {
+								if($captivate_episodes_data[ $cfm_episode_id ]['slug'] && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== null && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== '0') {
 									$update_post_data['post_name'] = $captivate_episodes_data[ $cfm_episode_id ]['slug'];
 								}
 
@@ -647,6 +649,18 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								$donation_text = $captivate_episodes_data[ $cfm_episode_id ]['donation_text'];
 								if ( get_post_meta( $pid, 'cfm_episode_donation_label', true ) !== $donation_text ) {
 									update_post_meta( $pid, 'cfm_episode_donation_label', $donation_text );
+								}
+
+								// seo_title.
+								$seo_title = $captivate_episodes_data[ $cfm_episode_id ]['seo_title'];
+								if ( get_post_meta( $pid, 'cfm_episode_seo_title', true ) !== $seo_title ) {
+									update_post_meta( $pid, 'cfm_episode_seo_title', $seo_title );
+								}
+
+								// seo_description.
+								$seo_description = $captivate_episodes_data[ $cfm_episode_id ]['seo_description'];
+								if ( get_post_meta( $pid, 'cfm_episode_seo_description', true ) !== $seo_description ) {
+									update_post_meta( $pid, 'cfm_episode_seo_description', $seo_description );
 								}
 							}
 
@@ -744,6 +758,8 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							update_post_meta( $inserted_pid, 'cfm_episode_itunes_explicit', $result['explicit'] );
 							update_post_meta( $inserted_pid, 'cfm_episode_donation_link', $result['donation_link'] );
 							update_post_meta( $inserted_pid, 'cfm_episode_donation_label', $result['donation_text'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_seo_title', $result['seo_title'] );
+							update_post_meta( $inserted_pid, 'cfm_episode_seo_description', $result['seo_description'] );
 						}
 					}
 					

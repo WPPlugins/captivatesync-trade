@@ -217,7 +217,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 * @since 1.0
 		 * @return string
 		 */
-		public static function add_twitter_card() {
+		public static function add_meta_card() {
 
 			if ( is_singular( 'captivate_podcast' ) ) {
 
@@ -226,17 +226,29 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 				$cfm_episode_id        = get_post_meta( $post_id, 'cfm_episode_id', true );
 				$cfm_episode_title     = get_the_title( $post_id );
-				$cfm_episode_shownotes = cfm_limit_characters( get_post_meta( $post_id, 'cfm_episode_shownotes', true ), 140, '' );
+				$cfm_episode_shownotes = cfm_limit_characters( get_the_excerpt(), 140, '' );
+				$cfm_episode_content   = cfm_limit_characters( get_the_excerpt(), 152, '' );
 				$cfm_episode_artwork   = get_post_meta( $post_id, 'cfm_episode_artwork', true );
+
+				$cfm_episode_seo_title   = get_post_meta( $post_id, 'cfm_episode_seo_title', true );
+				$cfm_episode_seo_description   = get_post_meta( $post_id, 'cfm_episode_seo_description', true );
+
 
 				echo '	<meta property="twitter:card" content="player" />' . "\n";
 				echo '	<meta property="twitter:player" content="https://player.captivate.fm/' . esc_attr( $cfm_episode_id ) . '/twitter/">' . "\n";
 				echo '	<meta name="twitter:player:width" content="540">' . "\n";
 				echo '	<meta name="twitter:player:height" content="177">' . "\n";
-				echo '	<meta property="twitter:title" content="' . esc_attr( $cfm_episode_title ) . '">' . "\n";
-				echo '	<meta property="twitter:description" content="' . esc_attr( $cfm_episode_shownotes ) . '">' . "\n";
+				echo '	<meta property="twitter:title" content="' . esc_attr($cfm_episode_seo_title ? $cfm_episode_seo_title : $cfm_episode_title ) . '">' . "\n";
+				echo '	<meta property="twitter:description" content="' . esc_attr($cfm_episode_seo_description ? $cfm_episode_seo_description : $cfm_episode_shownotes ) . '">' . "\n";
 				echo '	<meta property="twitter:site" content="@CaptivateAudio">' . "\n";
 				echo '	<meta property="twitter:image" content="' . esc_attr( $cfm_episode_artwork ) . '" />' . "\n";
+
+				if( $cfm_episode_seo_title || $cfm_episode_title ) {
+					echo '	<meta property="og:title" content="' . esc_attr($cfm_episode_seo_title ? $cfm_episode_seo_title : $cfm_episode_title ) . '">' . "\n";
+				}
+
+				echo '	<meta property="og:description" content="' . esc_attr($cfm_episode_seo_description ? $cfm_episode_seo_description : $cfm_episode_content . '...' ) . '">' . "\n";
+				echo '	<meta property="description" content="' . esc_attr($cfm_episode_seo_description ? $cfm_episode_seo_description : $cfm_episode_content . '...' ) . '">' . "\n";
 
 			}
 
