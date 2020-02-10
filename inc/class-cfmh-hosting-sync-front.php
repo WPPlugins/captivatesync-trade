@@ -57,10 +57,16 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 				 * @return new template
 				 */
 				function cfm_index_page_template( $template ) {
-
-					$new_template = locate_template( array( 'index.php' ) );
-					if ( '' != $new_template ) {
-						return $new_template;
+					
+					$captivate_template = locate_template( array( 'captivate.php' ) );
+					$index_template = locate_template( array( 'index.php' ) );
+					
+					if ( '' != $captivate_template ) {
+						return $captivate_template;
+					} else {
+						if ( '' != $index_template ) {
+							return $index_template;
+						}
 					}
 
 				}

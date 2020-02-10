@@ -574,6 +574,14 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 									$update_post_data['post_name'] = $captivate_episodes_data[ $cfm_episode_id ]['slug'];
 								}
 
+                                if ( 'Published' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
+                                    $update_post_data['post_status'] = 'publish';
+                                } elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
+                                    $update_post_data['post_status'] = 'future';
+                                } else {
+                                    $update_post_data['post_status'] = 'draft';
+                                }
+
 								// Update the post into the database.
 								wp_update_post( $update_post_data );
 
