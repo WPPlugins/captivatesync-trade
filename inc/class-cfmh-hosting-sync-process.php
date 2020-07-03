@@ -98,6 +98,13 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 									),
 								)
 							);
+							
+							// Debugging.
+							if ( cfm_is_debugging_on() ) {
+								$log_date = date( 'Y-m-d H:i:s', time() );
+								$txt = '**SYNC SELECT SHOWS - ' . $log_date . '** ' . PHP_EOL . print_r( $sync_shows, true ) . '**END SYNC SELECT SHOWS**';
+								$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+							}
 
 							if ( ! is_wp_error( $sync_shows ) && 'Unauthorized' !== $sync_shows['body'] && is_array( $sync_shows ) ) {
 
@@ -135,6 +142,13 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 								),
 							)
 						);
+						
+						// Debugging.
+						if ( cfm_is_debugging_on() ) {
+							$log_date = date( 'Y-m-d H:i:s', time() );
+							$txt = '**SYNC REMOVE SHOWS - ' . $log_date . '** ' . PHP_EOL . print_r( $remove_shows, true ) . '**END SYNC REMOVE SHOWS**';
+							$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+						}
 
 						if ( ! is_wp_error( $remove_shows ) && 'Unauthorized' !== $remove_shows['body'] && is_array( $remove_shows ) ) {
 

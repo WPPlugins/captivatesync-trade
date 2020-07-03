@@ -289,8 +289,7 @@ if ( ! function_exists( 'cfm_upload_file' ) ) :
 
 			$payload .= '--' . $boundary . '--';
 
-			$request = wp_remote_post(
-				CFMH_API_URL . '/shows/' . $show_id . '/artwork',
+			$request = wp_remote_post( CFMH_API_URL . '/shows/' . $show_id . '/artwork',
 				array(
 					'body'    => $payload,
 					'headers' => array(
@@ -328,35 +327,6 @@ if ( ! function_exists( 'cfm_clear_tmp_files' ) ) :
 			}
 		}
 	}
-endif;
-
-if ( ! function_exists( 'cfm_insert_attachment' ) ) :
-	/**
-	 * Insert the attachement to CaptivateSync
-	 *
-	 * @since 1.0
-	 * @param string  $file_handler  The file handler.
-	 * @param int     $post_id  The post ID.
-	 * @param boolean $set_thumb  Set the thumb.
-	 *
-	 * @return attached id
-	 */
-	function cfm_insert_attachment( $file_handler, $post_id, $set_thumb = false ) {
-		if ( isset( $_FILES[ $file_handler ] ) ) {
-			if ( UPLOAD_ERR_OK !== $_FILES[ $file_handler ]['error'] ) {
-				return false;
-			}
-
-			require_once ABSPATH . 'wp-admin/includes/image.php';
-			require_once ABSPATH . 'wp-admin/includes/file.php';
-			require_once ABSPATH . 'wp-admin/includes/media.php';
-
-			$attach_id = media_handle_upload( $file_handler, $post_id );
-
-			return $attach_id;
-		}
-	}
-
 endif;
 
 if ( ! function_exists( 'cfm_remove_show' ) ) :
@@ -423,6 +393,13 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 				),
 			)
 		);
+		
+		// Debugging.
+		if ( cfm_is_debugging_on() ) {
+			$log_date = date( 'Y-m-d H:i:s', time() );
+			$txt = '**SYNC GET CAPTIVATE SHOW - ' . $log_date . '** ' . PHP_EOL . print_r( $get_show, true ) . '**END SYNC GET CAPTIVATE SHOW**';
+			$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+		}
 
 		$show = ! is_wp_error( $get_show ) ? json_decode( $get_show['body'] )->show : array();
 
@@ -463,6 +440,13 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					),
 				)
 			);
+			
+			// Debugging.
+			if ( cfm_is_debugging_on() ) {
+				$log_date = date( 'Y-m-d H:i:s', time() );
+				$txt = '**SYNC GET CAPTIVATE FEED URL - ' . $log_date . '** ' . PHP_EOL . print_r( $get_feed, true ) . '**END SYNC GET CAPTIVATE FEED URL**';
+				$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+			}
 
 			if ( ! is_wp_error( $get_feed ) && 'Unauthorized' !== $get_feed['body'] && is_array( $get_feed ) ) {
 					$feed_url = json_decode( $get_feed['body'] )->feed;
@@ -479,6 +463,13 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					),
 				)
 			);
+			
+			// Debugging.
+			if ( cfm_is_debugging_on() ) {
+				$log_date = date( 'Y-m-d H:i:s', time() );
+				$txt = '**SYNC GET CAPTIVATE EPISODES - ' . $log_date . '** ' . PHP_EOL . print_r( $get_captivate_episodes, true ) . '**END SYNC GET CAPTIVATE EPISODES**';
+				$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+			}
 			
 			if ( ! is_wp_error( $get_captivate_episodes ) && 'Unauthorized' != $get_captivate_episodes['body'] && is_array( $get_captivate_episodes ) ) {
 				
@@ -561,26 +552,29 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								
 								// published_date.
 								$published_date = $captivate_episodes_data[ $cfm_episode_id ]['published_date'];
+								$published_date = date( 'Y-m-d H:i:s', strtotime( $published_date ) );
 
 								$update_post_data = array(
 									'ID'           	=> $pid,
 									'post_title'   	=> $title,
 									'post_content' 	=> $shownotes,
-									'post_date' 	=> date( 'Y-m-d H:i:s', strtotime( $published_date ) ),
+									'post_date' 	=> $published_date,
 									'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
+									'edit_date' 	=> true,
 								);
-
+								
+								if ( 'Published' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
+									$update_post_data['post_status'] = 'publish';
+								} elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
+									$update_post_data['post_status'] = 'future';
+								} else {
+									$update_post_data['post_status'] = 'draft';
+								}
+								
+								// slug.
 								if($captivate_episodes_data[ $cfm_episode_id ]['slug'] && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== null && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== '0') {
 									$update_post_data['post_name'] = $captivate_episodes_data[ $cfm_episode_id ]['slug'];
 								}
-
-                                if ( 'Published' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
-                                    $update_post_data['post_status'] = 'publish';
-                                } elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
-                                    $update_post_data['post_status'] = 'future';
-                                } else {
-                                    $update_post_data['post_status'] = 'draft';
-                                }
 
 								// Update the post into the database.
 								wp_update_post( $update_post_data );
@@ -602,6 +596,10 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								$episode_art = $captivate_episodes_data[ $cfm_episode_id ]['episode_art'];
 								if ( get_post_meta( $pid, 'cfm_episode_artwork', true ) !== $episode_art ) {
 									update_post_meta( $pid, 'cfm_episode_artwork', $episode_art );
+									delete_post_meta( $pid, 'cfm_episode_artwork_id' );
+									delete_post_meta( $pid, 'cfm_episode_artwork_width' );
+									delete_post_meta( $pid, 'cfm_episode_artwork_height' );
+									delete_post_meta( $pid, 'cfm_episode_artwork_type' );
 								}
 
 								// itunes_title.
@@ -727,15 +725,19 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							
 							$post_title   = ! empty( $result['website_title'] ) ? $result['website_title'] : $result['title'];
 							$itunes_title = ! empty( $result['itunes_title'] ) ? $result['itunes_title'] : $result['title'];
-
+							
+							$published_date = date( 'Y-m-d H:i:s', strtotime( $result['published_date'] ) );
+								
 							$post_data = array(
 								'post_title'   => $post_title,
 								'post_content' => $result['shownotes'],
 								'post_author'  => get_current_user_id(),
 								'post_type'    => 'captivate_podcast',
+								'post_date' 	=> $published_date,
+								'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
 							);
 
-							if($result['slug']) {
+							if ( $result['slug'] ) {
 								$post_data['post_name'] = $result['slug'];
 							}
 
@@ -746,9 +748,6 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							} else {
 								$post_data['post_status'] = 'draft';
 							}
-
-							$post_data['post_date']     = date( 'Y-m-d H:i:s', strtotime( $result['published_date'] ) );
-							$post_data['post_date_gmt'] = get_gmt_from_date( $result['published_date'], 'Y-m-d H:i:s' );
 
 							$inserted_pid = wp_insert_post( $post_data );
 
@@ -779,6 +778,221 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 
 		}
 	}
+endif;
+
+if ( ! function_exists( 'cfm_sync_wp_episode' ) ) :
+	/**
+	 * Sync up Captivate episode to Captivate Sync. Get it.
+	 *
+	 * @since 1.0
+	 * @param string  $episode_id  The episode ID from Captivate.
+	 * @param boolean $sync_key  The sync key.
+	 *
+	 * @return boolean
+	 */
+function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
+
+	$get_episode = wp_remote_get( CFMH_API_URL . '/episodes/' . $episode_id, array(
+		'headers' => array(
+			'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+		),
+	));
+	
+	// Debugging.
+	if ( cfm_is_debugging_on() ) {
+		$log_date = date( 'Y-m-d H:i:s', time() );
+		$txt = '**SYNC EPISODE - ' . $log_date . '** ' . PHP_EOL . print_r( $get_episode, true ) . '**END SYNC EPISODE**';
+		$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+	}
+	
+	$episode = ! is_wp_error( $get_episode ) ? json_decode( $get_episode['body'] )->episode : array();
+
+	if ( ! empty ( $episode ) ) {
+		
+		$captivate_episode_data = array( 
+			'id' 					=> $episode_id,
+			'shows_id' 				=> $episode->shows_id, 
+			'media_id' 				=> $episode->media_id, 
+			'title' 				=> $episode->title, 
+			'itunes_title' 			=> $episode->itunes_title, 
+			'published_date' 		=> $episode->published_date, 
+			'status' 				=> $episode->status, 
+			'episode_art' 			=> $episode->episode_art, 
+			'shownotes' 			=> $episode->shownotes, 
+			'summary' 				=> $episode->summary, 
+			'episode_type' 			=> $episode->episode_type, 
+			'episode_season' 		=> $episode->episode_season, 
+			'episode_number' 		=> $episode->episode_number, 
+			'itunes_subtitle' 		=> $episode->itunes_subtitle, 
+			'author' 				=> $episode->author, 
+			'link' 					=> $episode->link, 
+			'explicit' 				=> $episode->explicit, 
+			'itunes_block' 			=> $episode->itunes_block, 
+			'google_block' 			=> $episode->google_block, 
+			'google_description' 	=> $episode->google_description, 
+			'donation_link' 		=> $episode->donation_link, 
+			'donation_text' 		=> $episode->donation_text, 
+			'website_title' 		=> $episode->website_title,
+			'media_url' 			=> $episode->media_url,
+			'slug'				 	=> $episode->slug,
+			'seo_title'			 	=> $episode->seo_title,
+			'seo_description'    	=> $episode->seo_description
+		);
+			
+		// get WP episode
+		$get_episode = array(
+			'post_type'  		=> 'captivate_podcast',
+            'post_status'    => array( 'publish', 'draft', 'future', 'private' ),
+			'posts_per_page'  	=> 1,
+			'meta_query' 		=> array(
+				array(
+					'key'     	=> 'cfm_episode_id',
+					'value'   	=> $episode_id,
+					'compare' 	=> '=',
+				),
+			),
+		);
+
+		$episode = new WP_Query( $get_episode );
+
+		if ( $episode->have_posts() ) :
+
+            while ( $episode->have_posts() ) : $episode->the_post();
+
+				$pid = get_the_ID();
+
+				// title.
+				$website_title = $captivate_episode_data['website_title'];
+				$title         = ! empty( $website_title ) ? $website_title : $captivate_episode_data['title'];
+
+				// show notes.
+				$shownotes = $captivate_episode_data['shownotes'];
+				
+				// published_date.
+				$published_date = $captivate_episode_data['published_date'];
+
+				$update_post_data = array(
+					'ID'           	=> $pid,
+					'post_title'   	=> $title,
+					'post_content' 	=> $shownotes,
+					'post_date' 	=> date( 'Y-m-d H:i:s', strtotime( $published_date ) ),
+					'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
+					'edit_date' 	=> true,
+				);
+				
+				if ( 'Published' === $captivate_episode_data['status'] ) {
+					$update_post_data['post_status'] = 'publish';
+				} elseif ( 'Scheduled' === $captivate_episode_data['status'] ) {
+					$update_post_data['post_status'] = 'future';
+				} else {
+					$update_post_data['post_status'] = 'draft';
+				}
+
+				if($captivate_episode_data['slug'] && $captivate_episode_data['slug'] !== null && $captivate_episode_data['slug'] !== '0') {
+					$update_post_data['post_name'] = $captivate_episode_data['slug'];
+				}
+
+				// Update the post into the database.
+				wp_update_post( $update_post_data );
+
+				// media_id.
+				$media_id = $captivate_episode_data['media_id'];
+				if ( get_post_meta( $pid, 'cfm_episode_media_id', true ) !== $media_id ) {
+					update_post_meta( $pid, 'cfm_episode_media_id', $media_id );
+				}
+
+				// media_url.
+				$media_url = $captivate_episode_data['media_url'];
+
+				if ( get_post_meta( $pid, 'cfm_episode_media_url', true ) !== $media_url ) {
+					update_post_meta( $pid, 'cfm_episode_media_url', $media_url );
+				}
+
+				// episode_art.
+				$episode_art = $captivate_episode_data['episode_art'];
+				if ( get_post_meta( $pid, 'cfm_episode_artwork', true ) !== $episode_art ) {
+					update_post_meta( $pid, 'cfm_episode_artwork', $episode_art );
+					delete_post_meta( $pid, 'cfm_episode_artwork_id' );
+					delete_post_meta( $pid, 'cfm_episode_artwork_width' );
+					delete_post_meta( $pid, 'cfm_episode_artwork_height' );
+					delete_post_meta( $pid, 'cfm_episode_artwork_type' );
+				}
+
+				// itunes_title.
+				$itunes_title = $captivate_episode_data['itunes_title'];
+				$itunes_title = ! empty( $itunes_title ) ? $itunes_title : $captivate_episode_data['title'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_title', true ) !== $itunes_title ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_title', $itunes_title );
+				}
+
+				// itunes_subtitle.
+				$itunes_subtitle = $captivate_episode_data['itunes_subtitle'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_subtitle', true ) !== $itunes_subtitle ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_subtitle', $itunes_subtitle );
+				}
+
+				// summary.
+				$summary = $captivate_episode_data['summary'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_summary', true ) !== $summary ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_summary', $summary );
+				}
+
+				// episode_season.
+				$episode_season = $captivate_episode_data['episode_season'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_season', true ) !== $episode_season ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_season', $episode_season );
+				}
+
+				// episode_number.
+				$episode_number = $captivate_episode_data['episode_number'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_number', true ) !== $episode_number ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_number', $episode_number );
+				}
+
+				// episode_type.
+				$episode_type = $captivate_episode_data['episode_type'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_type', true ) !== $episode_type ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_type', $episode_type );
+				}
+
+				// explicit.
+				$explicit = $captivate_episode_data['explicit'];
+				if ( get_post_meta( $pid, 'cfm_episode_itunes_explicit', true ) !== $explicit ) {
+					update_post_meta( $pid, 'cfm_episode_itunes_explicit', $explicit );
+				}
+
+				// donation_link.
+				$donation_link = $captivate_episode_data['donation_link'];
+				if ( get_post_meta( $pid, 'cfm_episode_donation_link', true ) !== $donation_link ) {
+					update_post_meta( $pid, 'cfm_episode_donation_link', $donation_link );
+				}
+
+				// donation_text.
+				$donation_text = $captivate_episode_data['donation_text'];
+				if ( get_post_meta( $pid, 'cfm_episode_donation_label', true ) !== $donation_text ) {
+					update_post_meta( $pid, 'cfm_episode_donation_label', $donation_text );
+				}
+
+				// seo_title.
+				$seo_title = $captivate_episode_data['seo_title'];
+				if ( get_post_meta( $pid, 'cfm_episode_seo_title', true ) !== $seo_title ) {
+					update_post_meta( $pid, 'cfm_episode_seo_title', $seo_title );
+				}
+
+				// seo_description.
+				$seo_description = $captivate_episode_data['seo_description'];
+				if ( get_post_meta( $pid, 'cfm_episode_seo_description', true ) !== $seo_description ) {
+					update_post_meta( $pid, 'cfm_episode_seo_description', $seo_description );
+				}
+				
+			endwhile;
+			
+		endif;
+
+		return true;
+		
+	}
+}
 endif;
 
 if ( ! function_exists( 'cfm_delete_episodes' ) ) :
@@ -826,5 +1040,18 @@ if ( ! function_exists( 'cfm_is_logged_in' ) ) :
 		} else {
 			return false;
 		}
+	}
+endif;
+
+if ( ! function_exists( 'cfm_is_debugging_on' ) ) :
+	/**
+	 * Is the debugging on?
+	 *
+	 * @since 1.0
+	 *
+	 * @return boolean
+	 */
+	function cfm_is_debugging_on() {
+		return ( '1' == get_option( 'cfm_debugging' ) ) ? true : false;
 	}
 endif;

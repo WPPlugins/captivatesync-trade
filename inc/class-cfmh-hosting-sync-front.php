@@ -187,7 +187,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					$output .= $content;
 
 					if ( $page_id === (int) $index_page ) {
-						$output .= '<a href="' . get_permalink() . '" rel="bookmark">Listen to this episode</a></h2>';
+						$output .= '<p><a href="' . get_permalink() . '" rel="bookmark">Listen to this episode</a></p>';
 					}
 					
 				} else {

@@ -40,18 +40,18 @@ jQuery( document ).ready(
 					};
 
 					podcastDropzone.files.push( mockFile );
-					podcastDropzone.emit( 'addedfile', mockFile );
-					podcastDropzone.emit( 'complete', mockFile );
 				}
-
+				
 				podcastDropzone.on(
 					'addedfile',
 					function(file) {
 
-						var fileName = file.name,
-						filesCount   = podcastDropzone.files.length;
-
-						$( '#podcast-dropzone .dz-preview' ).html( '<p><i class="fas fa-check-circle fa-4x" aria-hidden="true"></i></p><p><strong>' + fileName + '</strong><br><br><small>Happy with the file? Click "Upload Audio File"!</small></p>' );
+						var fileSize 	= file.size,
+							filesCount  = podcastDropzone.files.length;
+							
+						if ( fileSize > 157286400 ) { // 150MB
+							alert( "Max file size exceeded (150MB)." );
+						}
 
 						// remove other files.
 						if ( filesCount > 1 ) {
@@ -115,11 +115,10 @@ jQuery( document ).ready(
 					'success',
 					function( file, response ) {
 
-
-						var returned_media = JSON.parse( response ),
-						media              = returned_media.media.id,
-						file_url           = media.media_url,
-						filename           = file_url.replace( /^.*[\\\/] / , '' );
+						var returned_media	= JSON.parse( response ),
+							media           = returned_media.media.id,
+							file_url        = media.media_url,
+							filename        = file.name;
 
 						media_url.val( file_url );
 						media_id.val( media.id );
@@ -142,9 +141,15 @@ jQuery( document ).ready(
 						$( '.cfm-field.cfm-episode-audio-replace' ).show();
 						$( '#audio-replace' ).prop( 'checked', false );
 						
-						// remove uplaod error if any
+						// remove upload error if any
 						$( '#upload-audio' ).removeClass( 'cfm-field-error' );
 						$( '#upload-audio-error' ).remove();
+						
+						// move uploader to episode details.
+						$( '#cfm-episode-uploader' ).appendTo( '#cfm-episode-details .cfm-episode-audio-upload' );
+
+						// reset uploader.
+						podcastDropzone.removeAllFiles( true );
 					}
 				);
 
@@ -158,95 +163,14 @@ jQuery( document ).ready(
 						// show the inline uploader.
 						$( '#cfm-episode-uploader' ).show();
 						$( '.cfm-field.cfm-episode-audio-upload' ).show();
-					}
-				);
-
-				podcastDropzone.on(
-					'complete',
-					function(file, response) {
-
-						// move uploader to episode details.
-						$( '#cfm-episode-uploader' ).appendTo( '#cfm-episode-details .cfm-episode-audio-upload' );
-
-						// reset uploader.
+						
 						podcastDropzone.removeAllFiles( true );
-
 					}
 				);
 
 			}
 		};
-
-		$( '#upload-media' ).click(
-			function () {
-				$( '#cfm-episode-uploader' ).fadeOut(
-					100,
-					function () {
-						$( '#cfm-media-library' ).fadeIn( 300 );
-
-						if ( $( '#cfm-episode-details' ).is( ':visible' ) ) {
-							$( '#cfm-episode-details' ).fadeOut( 100 );
-							$( 'html, body' ).animate( { scrollTop: $( "#cfm-media-library" ).offset().top }, 1000 );
-						}
-
-						// move uploader to episode details.
-						$( this ).appendTo( '#cfm-episode-details .cfm-episode-audio-upload' );
-					}
-				);
-			}
-		);
-
-		$( document ).on(
-			'click',
-			'#cfm-media-library .cfm-td-action button',
-			function(e) {
-
-				var media_id   = $( this ).data( 'id' ),
-				media_url      = $( this ).data( 'url' ),
-				media_type     = $( this ).data( 'type' ),
-				media_duration = $( this ).data( 'duration' ),
-				media_filename = media_url.replace( /^.*[\\\/] / , '' );
-
-				$( 'input[name="media_id"]' ).val( media_id );
-				$( 'input[name="media_url"]' ).val( media_url );
-				$( 'input[name="media_type"]' ).val( media_type );
-				$( 'input[name="media_duration"]' ).val( media_duration );
-
-				// show episode fields.
-				$( '#cfm-episode-upload-preloader' ).show();
-				$( '#cfm-episode-upload-preloader .cfm-episode-upload-progress' ).hide();
-				$( '#cfm-episode-upload-preloader .cfm-episode-upload-message' ).html( '<p><span class="text-success"><i class="fas fa-check"></i></span> Audio file <strong>' + media_filename + '</strong> attached to this episode.</p>' );
-
-				$( '#cfm-media-library' ).fadeOut(
-					300,
-					function() {
-						$( '#cfm-episode-details' ).fadeIn(
-							500,
-							function() {
-								$( 'html, body' ).animate( { scrollTop: $( "#cfm-episode-upload-preloader" ).offset().top }, 1000 );
-							}
-						);
-					}
-				);
-
-				// move uploader to episode details.
-				$( '#cfm-episode-uploader' ).appendTo( '#cfm-episode-details .cfm-episode-audio-upload' );
-
-				$( '#cfm-episode-details .cfm-submit button[name=episode_publish]' ).prop( 'disabled', false );
-
-				// show uploaded audio.
-				$( '.cfm-field.cfm-episode-audio' ).show();
-				$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).text( media_filename );
-				$( '#audio-player source' ).prop( 'src', media_url );
-				player.load();
-
-				// show replace audio option.
-				$( '.cfm-field.cfm-episode-audio-replace' ).show();
-				$( '#audio-replace' ).prop( 'checked', false );
-
-			}
-		);
-
+		
 		$( '#upload-skip' ).click(
 			function () {
 				$( '#cfm-episode-uploader' ).fadeOut(
@@ -420,50 +344,6 @@ jQuery( document ).ready(
 		);
 
 		/**
-		 * Artwork
-		 */
-		var imageLoader = document.getElementById( 'artwork-upload' ),
-		dropbox,
-		dropbox         = document.getElementById( "artwork-dropzone" );
-
-		if (imageLoader !== null && dropbox !== null) {
-			imageLoader.addEventListener( 'change', handleImage, false );
-
-			function handleImage(e) {
-				var reader    = new FileReader();
-				reader.onload = function (event) {
-					$( '#artwork-preview' ).attr( 'src',event.target.result ).hide().fadeIn( 650 );
-				}
-				reader.readAsDataURL( e.target.files[0] );
-			}
-
-			dropbox.addEventListener( "dragenter", dragenter, false );
-			dropbox.addEventListener( "dragover", dragover, false );
-			dropbox.addEventListener( "drop", drop, false );
-
-			function dragenter(e) {
-				e.stopPropagation();
-				e.preventDefault();
-			}
-
-			function dragover(e) {
-				e.stopPropagation();
-				e.preventDefault();
-			}
-
-			function drop(e) {
-				e.stopPropagation();
-				e.preventDefault();
-				// you can check e's properties.
-				var dt    = e.dataTransfer;
-				var files = dt.files;
-
-				// this code line fires your 'handleImage' function (imageLoader change event).
-				imageLoader.files = files;
-			}
-		}
-
-		/**
 		 * Date and time picker
 		 */
 		function change_publish_button(datetime) {
@@ -509,6 +389,87 @@ jQuery( document ).ready(
 				$( '#publish_time' ).val( val );
 			}
 		);
+		
+		/**
+		 * Artwork image uploader
+		 */
+		$( document ).on(
+			'click',
+			'#artwork-dropzone',
+			function(e) {
+
+				e.preventDefault();
+				var image_frame;
+				if ( image_frame ) {
+					image_frame.open();
+				}
+
+				// Define image_frame as wp.media object.
+				image_frame = wp.media(
+					{
+						title: 'Select Episode Cover Art',
+						multiple : false,
+						library : {
+							type : 'image',
+						}
+					}
+				);
+
+				image_frame.on(
+					'close',
+					function() {
+						
+						var selection  = image_frame.state().get( 'selection' );
+						var artwork_id = 0;
+
+						if ( artwork_id == 0 ) {
+							selection.each(
+								function(attachment) {
+									artwork_id = attachment['id'];
+								}
+							);
+						}
+
+						if ( artwork_id != 0) {
+						
+							var media_attachment = image_frame.state().get('selection').first().toJSON();
+							
+							if ( media_attachment.url ) {
+								
+								$( '#episode-artwork' ).val( media_attachment.url );
+								$( '#episode-artwork-id' ).val( artwork_id );
+								$( '#artwork-preview' ).attr( 'src', media_attachment.url ).hide().fadeIn( 650 );
+								
+								$( '#episode-artwork-width' ).val( media_attachment.width );
+								$( '#episode-artwork-height' ).val( media_attachment.height );
+								$( '#episode-artwork-type' ).val( media_attachment.mime );
+							}
+						}
+
+					}
+				);
+				
+				image_frame.on(
+					'open',
+					function() {
+						// On open, get the id from the hidden input.
+						// and select the appropiate images in the media manager.
+						var selection = image_frame.state().get( 'selection' );
+						ids           = $( '#episode-artwork-id' ).val().split( ',' );
+						ids.forEach(
+							function(id) {
+								attachment = wp.media.attachment( id );
+								attachment.fetch();
+								selection.add( attachment ? [ attachment ] : [] );
+							}
+						);
+
+					}
+				);
+
+				image_frame.open();
+			}
+		);
 
 		/**
 		 * Featured image uploader
@@ -527,7 +488,7 @@ jQuery( document ).ready(
 				// Define image_frame as wp.media object.
 				image_frame = wp.media(
 					{
-						title: 'Select Image',
+						title: 'Select Website Featured Image',
 						multiple : false,
 						library : {
 							type : 'image',
@@ -552,57 +513,27 @@ jQuery( document ).ready(
 						}
 
 						if ( gallery_id != 0) {
+							
+							var media_attachment = image_frame.state().get('selection').first().toJSON();
 
-							$( '#featured-image' ).val( gallery_id );
-							$( '#featured-image-preview' ).addClass( 'active' );
-							Refresh_Featured_Image( gallery_id );
-						}
+							if ( media_attachment.url ) {
 
-					}
-				);
-
-				image_frame.on(
-					'open',
-					function() {
-						// On open, get the id from the hidden input.
-						// and select the appropiate images in the media manager.
-						var selection = image_frame.state().get( 'selection' );
-						ids           = $( '#featured-image' ).val().split( ',' );
-						ids.forEach(
-							function(id) {
-								attachment = wp.media.attachment( id );
-								attachment.fetch();
-								selection.add( attachment ? [ attachment ] : [] );
+								$( '#featured-image' ).val( gallery_id );
+								$( '#featured-image-preview' ).addClass( 'active' );
+								$( '#featured-image-preview' ).attr( 'src', media_attachment.url ).hide().fadeIn( 650 );
+								$( '#featured-image-upload' ).val( 'Remove featured image' );
+								$( '#featured-image-upload' ).prop( 'id', 'featured-image-remove' );
+							
 							}
-						);
+						}
+						
 
 					}
 				);
-
+				
 				image_frame.open();
 			}
 		);
-
-		// Ajax request to refresh the image preview.
-		function Refresh_Featured_Image( the_id ) {
-			$.ajax(
-				{
-					url: cfmsync.ajaxurl, // from admin.js.
-					type: 'post',
-					data: {
-						action: 'featured_image_preview',
-						id: the_id
-					},
-					success: function(response) {
-						if ( response.success === true ) {
-							$( '#featured-image-preview' ).attr( 'src', response.data.image ).hide().fadeIn( 650 );
-							$( '#featured-image-upload' ).val( 'Remove featured image' );
-							$( '#featured-image-upload' ).prop( 'id', 'featured-image-remove' );
-						}
-					}
-				}
-			);
-		}
 
 		$( document ).on(
 			'click',
@@ -644,18 +575,42 @@ jQuery( document ).ready(
 				errors           = 0;
 				if ( media_id == '' && clicked_button != "episode_draft") {
 					$( '#upload-audio' ).addClass( 'cfm-field-error' );
-					$( '<div id="upload-audio-error" class="cfm-field-error-text">You must upload an audio for your episode.</div>' ).insertAfter( '#upload-audio' );
+					if ( ! $( '#upload-audio-error' ).length ) {
+						$( '<div id="upload-audio-error" class="cfm-field-error-text">You must upload an audio for your episode.</div>' ).insertAfter( '#upload-audio' );
+					}
 					errors += 1;
 				}
 				if ( post_title == '' ) {
 					$( '#post_title' ).addClass( 'cfm-field-error' );
-					$( '<div id="post_title-error" class="cfm-field-error-text">You must enter a title for your episode.</div>' ).insertAfter( '#post_title' );
+					if ( ! $( '#post_title-error' ).length ) {
+						$( '<div id="post_title-error" class="cfm-field-error-text">You must enter a title for your episode.</div>' ).insertAfter( '#post_title' );
+					}
 					errors += 1;
 				}
-				if ( (shownotes == '' || shownotes == '<p><br></p>') && (wordpress_editor_shownotes == '')) {
+				if ( ( shownotes == '' || shownotes == '<p><br></p>' ) && $('.cfm-show-captivate-editor').is(":visible") ) {
 					$( '#cfm-field-wpeditor' ).addClass( 'cfm-field-error' );
 					$( '.cfm-show-description .ql-toolbar.ql-snow' ).addClass( 'cfm-field-error' );
-					$( '<div id="shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#cfm-field-wpeditor' );
+					if ( ! $( '#captivate-shownotes-error' ).length ) {
+						$( '<div id="captivate-shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#cfm-field-wpeditor' );
+					}
+					errors += 1;
+				}
+				if ( wordpress_editor_shownotes == '' && $('.cfm-show-wordpress-editor').is(":visible") ) {
+					$( '#wp-post_content_wp-wrap' ).addClass( 'cfm-field-error' );
+					if ( ! $( '#wp-shownotes-error' ).length ) {
+						$( '<div id="wp-shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#wp-post_content_wp-wrap' );
+					}
+					errors += 1;
+				}
+				
+				var artwork_id = $( '#episode-artwork-id' ).val(),
+					artwork_width = $( '#episode-artwork-width' ).val(),
+					artwork_height = $( '#episode-artwork-height' ).val(),
+					artwork_type = $( '#episode-artwork-type' ).val();
+				if ( artwork_id != '' && ( artwork_width != artwork_height || artwork_width < 1400 || artwork_height < 1400 || ( artwork_type != "image/jpeg" && artwork_type != "image/jpg" && artwork_type != "image/png" ) ) ) {
+					if ( ! $( '#upload-artwork-error' ).length ) {
+						$( '<div id="upload-artwork-error" class="cfm-field-error-text mb-4">Your artwork must be a square jpeg/png minimum of 1400x1400 pixels.</div>' ).insertAfter( '.cfm-artwork-upload' );
+					}
 					errors += 1;
 				}
 				
@@ -833,12 +788,6 @@ jQuery( document ).ready(
 					if($.inArray(tags_check, tags_input_lower) !== -1) {
 						$(this).find('input[type="checkbox"]').prop('checked', true);
 					}
-					/*else {
-						// uncheck if removed from input
-						if ( $(this).find('input[type="checkbox"]:checked').length > 0 ) {
-							$(this).find('input[type="checkbox"]').prop('checked', false);
-						}
-					}*/
 					
 					tags_existing.push(tags_check);
 				});

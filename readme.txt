@@ -3,7 +3,7 @@ Contributors: Kieran McKeefery, Mark Asquith, Captivate Audio Ltd
 Tags: podcast, podcasting, podcaster, itunes, captivate, CaptivateFM, powerpress, blubrry, Buzzsprout, Libsyn
 Requires at least: 4.8.0
 Tested up to: 5.2.4
-Stable tag: 1.0.12
+Stable tag: 1.1.0
 
 Captivate Sync™ will help you to publish and manage your podcasts from your WordPress dashboard. Sync your existing shows to your WordPress account, Captivate Sync™ automatically includes each episode’s podcast player and gives you the option to completely map your show to a page of your choice.
 
@@ -35,6 +35,16 @@ To install Captivate Sync™ manually, please follow these steps:
 2. List of your episodes that are synced to your website.
 
 == Changelog ==
+
+= 1.1.0 =
+* Released on 02/07/2020
+* The episode specific artwork now uses the WordPress media library for uploading and processing for better error handling on dimensions so when publishing it works much better.
+* We’ve now got a debug mode so we can help debug any small minor sync issues, yay!
+* Fixed a small minor sync bug when an episode status is different from Captivate to Captivate Sync.
+* We’ll now alert you if there is something wrong with your MP3 file when uploading via Captivate Sync :-)
+* On new installations of Captivate Sync it will now run every 10 minutes to ensure no pesky episodes have been missed when published and scheduling dates is off.
+* Fixed an issue with episode date and those pesky timezones.
+* We’ve also done a full sweet and removed lots of unnecessary code, who else loves a clearout?!
 
 = 1.0.12 =
 * Released on 11/02/2020

@@ -30,7 +30,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync' ) ) :
 			if ( in_array( $current_screen->id, $allowed_screens ) ) :
 
 				// cfm sync js.
-				wp_enqueue_script( 'cfm-sync', CFMH_URL . 'captivate-sync-assets/js/sync-shows.js', array( 'jquery' ), CFMH_VERSION, true );
+				wp_enqueue_script( 'cfm-sync', CFMH_URL . 'captivate-sync-assets/js/sync-shows-min.js', array( 'jquery' ), CFMH_VERSION, true );
 
 			endif;
 

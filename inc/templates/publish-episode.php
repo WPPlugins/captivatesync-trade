@@ -20,13 +20,19 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 <div class="wrap cfmh cfm-hosting-publish-episode">
 	
 	<?php
+	$artwork_id      = get_post_meta( $episode_id, 'cfm_episode_artwork_id', true );
 	$artwork_url     = get_post_meta( $episode_id, 'cfm_episode_artwork', true );
 	$artwork_url     = ( $artwork_url ) ? $artwork_url : cfm_get_show_info( $show_id, 'artwork' );
 	$featured_image  = get_the_post_thumbnail_url( $episode_id, 'medium' );
+	
+	$artwork_width   = get_post_meta( $episode_id, 'cfm_episode_artwork_width', true );
+	$artwork_height  = get_post_meta( $episode_id, 'cfm_episode_artwork_height', true );
+	$artwork_type    = get_post_meta( $episode_id, 'cfm_episode_artwork_type', true );
 
 	$post_title      = get_the_title( $episode_id );
 	$post_name       = get_post_field( 'post_name', $episode_id );
 	$post_author     = get_post_field( 'post_author', $episode_id );
+	$post_excerpt 	 = get_post_field( 'post_excerpt', $episode_id );
 	$editor_type 	 = get_post_meta( $episode_id, 'cfm_enable_wordpress_editor', true);
 	$itunes_title    = get_post_meta( $episode_id, 'cfm_episode_itunes_title', true );
 	$itunes_subtitle = get_post_meta( $episode_id, 'cfm_episode_itunes_subtitle', true );
@@ -40,24 +46,22 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	$seo_title       = get_post_meta( $episode_id, 'cfm_episode_seo_title', true );
 	$seo_description = get_post_meta( $episode_id, 'cfm_episode_seo_description', true );
 
-
 	$media_id        = get_post_meta( $episode_id, 'cfm_episode_media_id', true );
 	$media_url       = get_post_meta( $episode_id, 'cfm_episode_media_url', true );
 	$media_type      = get_post_meta( $episode_id, 'cfm_episode_media_type', true );
 	$media_size      = get_post_meta( $episode_id, 'cfm_episode_media_size', true );
 	$media_duration  = get_post_meta( $episode_id, 'cfm_episode_media_duration', true );
 
-	$image_id = get_post_meta( $episode_id, '_thumbnail_id', true );
-	$seo_description_width = $seo_description ? (strlen($seo_description) / 155 * 100) : 0;
-	$seo_description_width = $seo_description_width >= 100 ? 100 : $seo_description_width;
-	$seo_description_color = "orange";
+	$image_id 				= get_post_meta( $episode_id, '_thumbnail_id', true );
+	$seo_description_width  = $seo_description ? (strlen($seo_description) / 155 * 100) : 0;
+	$seo_description_width  = $seo_description_width >= 100 ? 100 : $seo_description_width;
+	$seo_description_color  = "orange";
 	
-	if($seo_description_width >= 50 && $seo_description_width <= 99) {
+	if ( $seo_description_width >= 50 && $seo_description_width <= 99 ) {
 		$seo_description_color = "#29ab57";
-	} else if($seo_description_width >= 100) {
+	} else if ( $seo_description_width >= 100 ) {
 		$seo_description_color = "#dc3545";
 	}
-
 	?>
 
 	<div class="container-fluid">
@@ -144,14 +148,15 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 										
 												<img id="artwork-preview" src="<?php echo esc_attr( $artwork_url ); ?>" width="400" height="400" class="img-fluid">
 												
-												<div id="artwork-dropzone" onclick="$('#artwork-upload').click();">
-													<span>
-													<i class="fas fa-plus-circle " aria-hidden="true"></i>
-													
-													Add episode specific cover art
-													</span>
+												<div id="artwork-dropzone">
+													<span><i class="fas fa-plus-circle " aria-hidden="true"></i>Add episode specific cover art</span>
 												</div>
-												<input type="file" id="artwork-upload" name="episode_artwork" accept=".png, .jpg, .jpeg" />
+												
+												<input type="hidden" name="episode_artwork" id="episode-artwork" value="<?php echo esc_attr( $artwork_url ); ?>" class="regular-text" />
+												<input type="hidden" name="episode_artwork_id" id="episode-artwork-id" value="<?php echo esc_attr( $artwork_id ); ?>" class="regular-text" />
+												<input type="hidden" name="episode_artwork_width" id="episode-artwork-width" value="<?php echo esc_attr( $artwork_width ); ?>" class="regular-text" />
+												<input type="hidden" name="episode_artwork_height" id="episode-artwork-height" value="<?php echo esc_attr( $artwork_height ); ?>" class="regular-text" />
+												<input type="hidden" name="episode_artwork_type" id="episode-artwork-type" value="<?php echo esc_attr( $artwork_type ); ?>" class="regular-text" />
 											
 										</div>
 										
@@ -188,7 +193,6 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 															
 															<div class="upload-actions">
 																<button id="upload-audio" type="button" class="btn btn-outline-success">Upload Audio File</button>
-																<a id="upload-skip" class="btn btn-outline-success" href="javascript: void(0);">Skip audio upload for now</a>
 															</div>
 
 														</div>
@@ -206,7 +210,7 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 												<?php
 												$show_timezone = cfm_get_show_info( $show_id, 'time_zone' );
 												$date_today = new DateTime( 'now', new DateTimeZone( $show_timezone ) );
-												$publish_date = $date_today->format( 'm/d/y' );
+												$publish_date = $date_today->format( 'm/d/Y' );
 
 												if ( $is_edit ) {
 													$publish_date = get_the_date( 'm/d/Y', $episode_id );
@@ -262,14 +266,14 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 										
 											<label for="website_featured_image">WEBSITE FEATURED IMAGE <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Featured Image."></i></label>
 										
-											<img id="featured-image-preview" class="img-fluid featured-image-preview<?php echo ( $featured_image ) ? ' active' : ''; ?>" src="<?php echo $featured_image; ?>" width="400" height="400">
+											<img id="featured-image-preview" class="img-fluid featured-image-preview<?php echo ( $featured_image ) ? ' active' : ''; ?>" src="<?php echo esc_attr( $featured_image ); ?>" width="400" height="400">
 											
 											<input type="hidden" name="featured_image" id="featured-image" value="<?php echo esc_attr( $image_id ); ?>" class="regular-text" />
 											
 											<div class="row">
 												<!-- <div class="col-xl-1"></div> -->
 												<div class="col-xl-12 text-center">
-													<input type="button" class="btn btn-outline-success mt-2" id="<?php echo ( $featured_image ) ? 'featured-image-remove' : 'featured-image-upload'; ?>" value="<?php echo ( $featured_image ) ? 'Remove featured image' : 'Set featured image'; ?>">
+													<input type="button" class="btn btn-outline-success" id="<?php echo ( $featured_image ) ? 'featured-image-remove' : 'featured-image-upload'; ?>" value="<?php echo ( $featured_image ) ? 'Remove featured image' : 'Set featured image'; ?>">
 												</div>
 												<!-- <div class="col-xl-1"></div> -->
 											</div>
@@ -401,12 +405,12 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 										
 										<div class="cfm-field cfm-website-episode-title-check mt-4">
 											<label class="label-checkbox">
-												<input type="checkbox" class="form-checkbox" id="post_title_check" value="" <?php echo ( $is_edit && $post_title != $itunes_title ) ? 'checked="checked"' : ''; ?>> 
+												<input type="checkbox" class="form-checkbox" id="post_title_check" value="" <?php echo ( $is_edit && html_entity_decode( $post_title ) != html_entity_decode( $itunes_title ) ) ? 'checked="checked"' : ''; ?>> 
 												Display a different episode title on Apple Podcasts? <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Use this if you would like to display a different episode title in Apple Podcasts, for example a title without the episode number in it."></i>
 											</label>
 										</div>
 										
-										<div class="cfm-field cfm-website-episode-title mt-2 hidden"<?php echo ( $is_edit && $post_title != $itunes_title ) ? ' style="display: block;"' : ''; ?>>
+										<div class="cfm-field cfm-website-episode-title mt-2 hidden"<?php echo ( $is_edit && html_entity_decode( $post_title ) != html_entity_decode( $itunes_title ) ) ? ' style="display: block;"' : ''; ?>>
 											<label for="itunesTitle">APPLE PODCASTS TITLE</label>
 											
 											<input type="text" class="form-control" id="itunesTitle" name="itunesTitle" value="<?php echo esc_attr( $itunes_title ); ?>">
@@ -599,6 +603,11 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											</div>
 
 										</div>
+										
+										<div class="cfm-field cfm-website-excerpt mt-4">
+											<label for="post_excerpt">WEBSITE EXCERPT <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="The short description shown on your website."></i></label>
+											<textarea rows="4" class="form-control" name="post_excerpt" id="post_excerpt"><?php echo esc_attr( $post_excerpt ); ?></textarea>
+										</div>
 
 										<div class="cfm-field cfm-episode-slug mt-4">
 											<label for="post_name">EPISODE PERMALINK <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="The page specific URL."></i> <a id="cfm-edit-slug" class="ml-2" href="javascript:void(0);">Edit</a></label>
@@ -657,7 +666,6 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 				</div>
 			</div>
 			
-
 		<?php require CFMH . 'inc/templates/footer.php'; ?>
 		
 		</div><!--/ .cfm-content-wrap -->

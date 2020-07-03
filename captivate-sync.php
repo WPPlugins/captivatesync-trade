@@ -3,7 +3,7 @@
  Plugin Name:  Captivate Sync&trade;
  Plugin URI:   https://captivate.fm/sync
  Description:  Captivate Sync&trade; is the WordPress podcasting plugin from Captivate.fm. Publish directly from your WordPress site or your Captivate podcast hosting account and stay in-sync wherever you are!
- Version:      1.0.12
+ Version:      1.1.0
  Author:       Captivate Audio Ltd
  Author URI:   https://www.captivate.fm
  **/
@@ -21,11 +21,15 @@ if ( ! defined( 'CFMH_URL' ) ) {
 }
 
 if ( ! defined( 'CFMH_VERSION' ) ) {
-	define( 'CFMH_VERSION', '1.0.12' );
+	define( 'CFMH_VERSION', '1.1.0' );
 }
 
 if ( ! defined( 'CFMH_API_URL' ) ) {
 	define( 'CFMH_API_URL', 'https://api.captivate.fm' );
+}
+
+if ( ! defined( 'CFMH_MSP_INTERVAL' ) ) {
+	define( 'CFMH_MSP_INTERVAL', 15 * MINUTE_IN_SECONDS );
 }
 
 if ( ! defined( 'CFMH_WP_ERROR' ) ) {
@@ -97,14 +101,14 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			// cfm_shows table.
 			$cfm_shows           = $wpdb->prefix . 'cfm_shows';
 			$cfm_shows_structure = "
-			CREATE TABLE IF NOT EXISTS $cfm_shows(
-				id bigint(20) NOT NULL AUTO_INCREMENT,
-				show_id varchar(40) NOT NULL,
-				cfm_option varchar(100) NOT NULL,
-				cfm_value longtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT '',
-				PRIMARY KEY (id)
-			) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
-		";
+				CREATE TABLE IF NOT EXISTS $cfm_shows(
+					id bigint(20) NOT NULL AUTO_INCREMENT,
+					show_id varchar(40) NOT NULL,
+					cfm_option varchar(100) NOT NULL,
+					cfm_value longtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT '',
+					PRIMARY KEY (id)
+				) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
+			";
 
 			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 
@@ -140,6 +144,9 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 			add_action( 'init', array( 'CFMH_Hosting_Data', 'register' ) );
 			add_action( 'init', array( 'CFMH_Hosting_Data', 'unregister' ), 100 );
+			
+			// publish missed scheduled episodes
+			add_action( 'init', array( $this, 'publish_missed_scheduled' ), 0 );
 
 			// set show page.
 			add_action( 'pre_get_posts', array( 'CFMH_Hosting_Sync_Front', 'index_page' ) );
@@ -186,7 +193,6 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 				// publish episode.
 				add_action( 'admin_post_form_publish_episode', array( 'CFMH_Hosting_Publish_Episode', 'publish_episode_save' ) );
-				add_action( 'wp_ajax_featured_image_preview', array( 'CFMH_Hosting_Publish_Episode', 'featured_image_preview' ) );
 				add_action( 'wp_ajax_add-webcategory', array( 'CFMH_Hosting_Publish_Episode', 'add_webcategory' ) );
 				add_action( 'wp_ajax_add-tags', array( 'CFMH_Hosting_Publish_Episode', 'add_tags' ) );
 
@@ -220,6 +226,7 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			$data     = $request->get_params();
 			$sync_key = $data['sync_key'];
 			$show_id  = $data['show_id'];
+            $episode_id = $data['episode_id'];
 
 			if ( $sync_key && $show_id ) {
 
@@ -229,12 +236,20 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 					if ( cfm_get_show_info( $show_id, 'sync_key' ) == $sync_key ) {
 
-						$sync_show = cfm_sync_shows( $show_id );
+					    if( $episode_id ) {
+                            $sync_show = cfm_sync_wp_episode( $episode_id );
+                        } else {
+                            $sync_show = cfm_sync_shows( $show_id );
+                        }
 
 						if ( false == $sync_show ) {
 							echo 'ERROR: Something went wrong! Please contact the support team.';
 						} else {
-							echo 'SUCCESS: Show has successfully synchronised.';
+                            if( $episode_id ) {
+                                echo 'SUCCESS: Episode has successfully synchronised.';
+                            } else {
+                                echo 'SUCCESS: Show has successfully synchronised.';
+                            }
 						}
 					} else {
 
@@ -270,6 +285,13 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 							),
 						)
 					);
+					
+					// Debugging.
+					if ( cfm_is_debugging_on() ) {
+						$log_date = date( 'Y-m-d H:i:s', time() );
+						$txt = '**AUTHENTICATION - ' . $log_date . '** ' . PHP_EOL . print_r( $request, true ) . '**END AUTHENTICATION**';
+						$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+					}
 
 					if ( ! is_wp_error( $request ) && 'Unauthorized' != $request['body'] && is_array( $request ) ) {
 
@@ -285,6 +307,53 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 				}
 
 			endif;
+		}
+		
+		/**
+		 * Check timestamp from transient and publish all missed scheduled episodes
+		 *
+		 * @since 1.1.0
+		 * @return none
+		 */
+		public static function publish_missed_scheduled() {
+
+			$last_scheduled_missed_time = get_transient( 'wp_scheduled_missed_time' );
+
+			$time = current_time( 'timestamp', 0 );
+
+			if ( false !== $last_scheduled_missed_time && absint( $last_scheduled_missed_time ) > ( $time - CFMH_MSP_INTERVAL ) ) {
+				return;
+			}
+
+			set_transient( 'wp_scheduled_missed_time', $time, CFMH_MSP_INTERVAL );
+
+			global $wpdb;
+
+			$sql_query = "
+				SELECT 
+				ID 
+				FROM {$wpdb->posts} 
+				WHERE ( ( post_date > 0 && post_date <= %s ) ) 
+				AND post_status = 'future' 
+				AND post_type = 'captivate_podcast' 
+				LIMIT 0, %d
+			";
+
+			$sql = $wpdb->prepare( $sql_query, current_time( 'mysql', 0 ), 5 );
+
+			$scheduled_post_ids = $wpdb->get_col( $sql );
+
+			if ( ! count( $scheduled_post_ids ) ) {
+				return;
+			}
+
+			foreach ( $scheduled_post_ids as $scheduled_post_id ) {
+				if ( ! $scheduled_post_id ) {
+					continue;
+				}
+
+				wp_publish_post( $scheduled_post_id );
+			}
 		}
 
 	}

@@ -53,7 +53,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_register_script( 'cfmsync-clipboard', CFMH_URL . 'vendor/clipboard/clipboard.min.js', array( 'jquery' ), '2.0.0', true );
 
 				// cfm.
-				wp_register_script( 'cfmsync', CFMH_URL . 'captivate-sync-assets/js/admin.js', array(), CFMH_VERSION, true );
+				wp_register_script( 'cfmsync', CFMH_URL . 'captivate-sync-assets/js/admin-min.js', array(), CFMH_VERSION, true );
 
 				wp_localize_script(
 					'cfmsync',
@@ -99,7 +99,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_enqueue_media();
 				wp_enqueue_script( 'quilljs', CFMH_URL . 'vendor/quill/quill.min.js', array(), '1.3.6' );
 				wp_enqueue_style( 'quilljs', CFMH_URL . 'vendor/quill/quill.snow.css', array(), '1.3.62' );
-				wp_enqueue_script( 'quilljs-script', CFMH_URL . 'captivate-sync-assets/js/quilljs.js', array(), '1.3.6' );
+				wp_enqueue_script( 'quilljs-script', CFMH_URL . 'captivate-sync-assets/js/quilljs-min.js', array(), '1.3.6' );
 
 				wp_enqueue_style( 'jquery-ui-theme', CFMH_URL . 'vendor/jquery-ui/jquery-ui.min.css', array(), '1.12.1' );
 				wp_enqueue_script( 'jquery-ui-datepicker' );
@@ -109,7 +109,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 				wp_register_script(
 					'cfm_script',
-					CFMH_URL . 'captivate-sync-assets/js/publish-episode.js',
+					CFMH_URL . 'captivate-sync-assets/js/publish-episode-min.js',
 					array( 'jquery' ),
 					CFMH_VERSION
 				);
@@ -141,7 +141,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_enqueue_style( 'cfm-data-tables', CFMH_URL . 'vendor/datatables/jquery.dataTables.min.css', array(), '1.10.19' );
 				wp_enqueue_style( 'cfm-data-tables-style', CFMH_URL . 'captivate-sync-assets/css/data-tables.css', array(), '1.10.19' );
 				wp_enqueue_script( 'cfm-data-tables', CFMH_URL . 'vendor/datatables/jquery.dataTables.min.js', array(), '1.10.19', true );
-				wp_enqueue_script( 'cfm-data-tables-js', CFMH_URL . 'captivate-sync-assets/js/data-tables.js', array(), '1.10.19', true );
+				wp_enqueue_script( 'cfm-data-tables-js', CFMH_URL . 'captivate-sync-assets/js/data-tables-min.js', array(), '1.10.19', true );
 
 			endif;
 
@@ -314,6 +314,13 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 									),
 								)
 							);
+							
+							// Debugging.
+							if ( cfm_is_debugging_on() ) {
+								$log_date = date( 'Y-m-d H:i:s', time() );
+								$txt = '**CREATE CREDENTIALS - ' . $log_date . '** ' . PHP_EOL . print_r( $request, true ) . '**END CREATE CREDENTIALS**';
+								$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+							}
 
 							if ( ! is_wp_error( $request ) && 'Unauthorized' != $request['body'] && is_array( $request ) ) {
 
@@ -366,6 +373,13 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 							),
 						)
 					);
+					
+					// Debugging.
+					if ( cfm_is_debugging_on() ) {
+						$log_date = date( 'Y-m-d H:i:s', time() );
+						$txt = '**GET SHOWS - ' . $log_date . '** ' . PHP_EOL . print_r( $response, true ) . '**END GET SHOWS**';
+						$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+					}
 
 					if ( ! is_wp_error( $response ) && 'Unauthorized' != $response['body'] && is_array( $response ) ) {
 
@@ -422,6 +436,13 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 							),
 						)
 					);
+					
+					// Debugging.
+					if ( cfm_is_debugging_on() ) {
+						$log_date = date( 'Y-m-d H:i:s', time() );
+						$txt = '**DELETE EPISODE - ' . $log_date . '** ' . PHP_EOL . print_r( $remove_episode, true ) . '**END DELETE EPISODE**';
+						$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+					}
 
 					if ( ! is_wp_error( $remove_episode ) && 'Unauthorized' != $remove_shows['body'] && is_array( $remove_episode ) ) {
 						
@@ -455,9 +476,35 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				
 				if ( isset( $_POST['show_id'] ) && isset( $_POST['page_id'] ) ) {
 
-					cfm_update_show_info( $_POST['show_id'], 'index_page', $_POST['page_id'] );
+					$index_page_info = array();
+					
+					$index_page_info['captivate_sync_url'] = get_permalink( $_POST['page_id'] );
+					
+					$update_index_page = wp_remote_request(
+						CFMH_API_URL . '/shows/' . $_POST['show_id'] . '/sync/url',
+						array(
+							'body'    => $index_page_info,
+							'method'  => 'PUT',
+							'headers' => array(
+								'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+							),
+						)
+					);
+					
+					// Debugging.
+					if ( cfm_is_debugging_on() ) {
+						$log_date = date( 'Y-m-d H:i:s', time() );
+						$txt = '**SYNC INDEX PAGE URL - ' . $log_date . '** ' . PHP_EOL . print_r( $update_index_page, true ) . '**END SYNC INDEX PAGE URL**';
+						$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+					}
+					
+					if ( ! is_wp_error( $update_index_page ) && 'Unauthorized' != $update_index_page['body'] && is_array( $update_index_page ) ) {
+						
+						cfm_update_show_info( $_POST['show_id'], 'index_page', $_POST['page_id'] );
+						
+						$output = 'success';
 
-					$output = 'success';
+					}
 				
 				}
 
@@ -480,31 +527,6 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 			$output = '<strong>ERROR:</strong> Something went wrong! Please contact the support team.';
 
 			if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], '_cfm_nonce' ) ) {
-
-				$current_shows = cfm_get_show_ids();
-
-				foreach ( $current_shows as $show_id ) {
-
-					$remove_shows = wp_remote_request(
-						CFMH_API_URL . '/shows/' . $show_id . '/sync',
-						array(
-							'method'  => 'DELETE',
-							'headers' => array(
-								'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-							),
-						)
-					);
-
-					if ( ! is_wp_error( $remove_shows ) && 'Unauthorized' != $remove_shows['body'] && is_array( $remove_shows ) ) {
-
-						$remove_shows = json_decode( $remove_shows['body'] );
-
-					} else {
-
-						$errors = "Can't connect to Captivate Sync.";
-
-					}
-				}
 
 				// delete user credentials.
 				delete_option( 'cfm_authentication_id' );
