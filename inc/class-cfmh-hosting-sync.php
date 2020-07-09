@@ -16,7 +16,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync' ) ) :
 	 */
 	class CFMH_Hosting_Sync {
 
-		/**
+		/**|
 		 * Enqueue sync JS
 		 *
 		 * @since 1.0

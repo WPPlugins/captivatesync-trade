@@ -18,6 +18,18 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 		static $page_id = 0;
 		static $is_index_page = false;
+		
+		/**
+		 * Enqueueu assets
+		 *
+		 * @since 1.1
+		 */
+		public static function assets() {
+			if ( is_singular( 'captivate_podcast' ) ) {
+				wp_enqueue_script( 'cfmsync-player-api', CFMH_URL . 'captivate-sync-assets/js/player-api-min.js', array(), '1.1.0', true );
+				wp_enqueue_script( 'cfmsync-player-js', CFMH_URL . 'captivate-sync-assets/js/player-js-min.js', array( 'jquery' ), '1.1.0', true );
+			}
+		}
 
 		/**
 		 * Index page
@@ -182,7 +194,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 						$output .= '<h2 class="entry-title"><a href="' . get_permalink() . '" rel="bookmark">' . get_the_title() . '</a></h2>';
 					}
 
-					$output .= '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
+					$output .= '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
 
 					$output .= $content;
 
@@ -197,6 +209,42 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 			} else {
 				return $content;
 			}
+			
+		}
+		
+		/**
+		 * Modify content output to add the auto-timestamp
+		 *
+		 * @since 1.0
+		 * @param string $content  Contents.
+		 * @return string
+		 */
+		public static function content_auto_timestamp( $content ) {
+			
+			$output = '';
+
+			if ( is_singular( 'captivate_podcast' ) ) {
+				
+				// auto-timestamp pattern.
+                $pattern = '/(?:[01]\d|2[0-3]):(?:[0-5]\d):?(?:[0-5]\d)?/';
+				
+				$found_timestamp = preg_replace_callback(
+					$pattern,
+					function ($m) {
+						  return empty($m[1]) ? '<a href="javascript: void(0);" class="cp-timestamp" data-timestamp="'. $m[0] . '">'. $m[0] . '</a>' : $m[0];
+					},
+					$content
+				);
+				
+				if ( $found_timestamp ) {
+					$output = $found_timestamp;
+				}
+				
+			} else {
+				$output .= $content;
+			}
+			
+			return $output;
 			
 		}
 
