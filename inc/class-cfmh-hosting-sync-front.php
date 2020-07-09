@@ -226,7 +226,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 			if ( is_singular( 'captivate_podcast' ) ) {
 				
 				// auto-timestamp pattern.
-                $pattern = '/(?:[01]\d|2[0-3]):(?:[0-5]\d):?(?:[0-5]\d)?/';
+                $pattern = '/(?:[0-5]\d|2[0-3]):(?:[0-5]\d):?(?:[0-5]\d)?/';
 				
 				$found_timestamp = preg_replace_callback(
 					$pattern,
