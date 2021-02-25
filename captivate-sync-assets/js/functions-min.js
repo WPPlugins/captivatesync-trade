@@ -1,0 +1,1 @@
+function cfmsync_toaster(s,t){var c=document.querySelector(".cfm-toaster");c.style.opacity="1","success"==s?c.classList.add("cfm-toast-success"):c.classList.add("cfm-toast-error"),c.textContent=t,setTimeout(function(){c.style.opacity="0",c.classList.remove("cfm-toast-error"),c.classList.remove("cfm-toast-success")},5e3)}

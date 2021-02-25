@@ -2,26 +2,90 @@
 Contributors: Kieran McKeefery, Mark Asquith, Captivate Audio Ltd
 Tags: podcast, podcasting, podcaster, itunes, captivate, CaptivateFM, powerpress, blubrry, Buzzsprout, Libsyn
 Requires at least: 4.8.0
-Tested up to: 5.2.4
-Stable tag: 1.1.2
+Tested up to: 5.6.1
+Stable tag: 2.0.0
 
-Captivate Sync™ will help you to publish and manage your podcasts from your WordPress dashboard. Sync your existing shows to your WordPress account, Captivate Sync™ automatically includes each episode’s podcast player and gives you the option to completely map your show to a page of your choice.
+Captivate Sync™ is a WordPress plugin maintained and developed by Captivate, part of the Rebel Base Media family. With our background in Podcast Websites, WordPress development and podcast hosting, hundreds of independent podcasters trust Captivate Sync™ and Captivate to power their podcast brands everyday.
 
 == Description ==
 
-Captivate Sync™ will help you to publish and manage your podcasts from your WordPress dashboard. Sync your existing shows to your WordPress account, Captivate Sync™ automatically includes each episode’s podcast player and gives you the option to completely map your show to a page of your choice.
+Captivate Sync™ is a WordPress plugin maintained and developed by Captivate, part of the Rebel Base Media family. With our background in Podcast Websites, WordPress development and podcast hosting, hundreds of independent podcasters trust Captivate Sync™ and Captivate to power their podcast brands everyday.
 
-*Captivate Sync™ is maintained and developed by the team at [Captivate Audio Ltd](https://www.captivate.fm), which is built by the [Rebel Base Media](https://www.rebelbasemedia.io) team. We’re podcasters, too. Captivate.fm is the world’s only growth-oriented podcast host™.*
+Captivate Sync™ is totally free to use and connects seamlessly to your Captivate podcast hosting account.
+
+Captivate Sync™ helps you to publish and manage your Captivate podcasts directly within your WordPress dashboard. It's designed to save you hours of time and shave off the manual processes that come with running a podcast, so you can focus your energy on creating your show:
+
+* Complete integration with Captivate, the world's only growth-oriented podcast host
+* Manage and display your podcast episodes inside your WordPress account
+* Edit, view, share and delete podcast episodes from WordPress and see changes reflected in your Captivate dashboard immediately
+* Use custom shortcodes and page mapping to decide how and where your episodes display on your website
+* Easy, enhanced customizations and team settings to make managing a team or multipple podcasts a breeze
+* Fully compatible with all major WordPress builders and themes
+
+== Full Captivate Sync™ features ==
+
+= Show and episode-level podcast management=
+* Manage multiple podcasts and podcast episodes without leaving WordPress
+* Publish, schedule, edit and draft podcast episodes
+* Automatically insert the fully responsive Captivate podcast player wherever you need it
+* Use custom page mapping to create bespoke website content that reflects your brand, business or network
+* Choose whether to hide or display custom links and set bespoke calls to action
+* Edit or disable your comments section
+
+= Easy enhanced customization with shortcodes =
+* Automatically embedding your podcast players has always been easy with Captivate Sync™, but now you have full control over how people listen to your episodes with our Shortcode builder.
+* Use list view to display a feed-like list of episodes, or use grid view to choose either 2, 3, 4, 5, 6 column layouts to suit your website’s look and feel.
+* Change your featured image and podcast player position to best suit your brand and theme
+* Add custom CSS to your shortcodes for consistent branding throughout your podcast website
+
+= Customize your team settings =
+* Customize and restrict access to specific podcasts to stop certain users publishing or editing content
+* Set default authors
+
+= Complete integration with Captivate, the world's only growth-oriented podcast host =
+* Unlimited podcasts and uploads
+* Distribute your podcast to Apple Podcasts, Google Podcasts, Spotify, Amazon and all other major podcast platforms
+* Fully responsive, customizable podcast players
+* Free, built-in podcast websites
+* Private RSS feeds on any plan
+* Innovative marketing tools to help you grow and promote your podcast episodes
+* One-click PDF sponsor kit
+* ...and LOADS more! [Check out the full feature list](https://www.captivate.fm/features/).
+
+= How to install Captivate Sync™ =
+
+Setting up the Captivate Sync**™** plugin is a quick process with just two steps. First, you'll need to **install** the plugin, then **authenticate** the integration.
+
+1. Install Captivate Sync**™** from the WordPress repository. Then, head to your *Plugins* tab, find Captivate Sync**™** and click *Activate.*
+2. Head on over to your Captivate dashboard. Click *My Account,* and then click *Reveal API key.*
+3. Back in WordPress, paste the *User ID and API key* into the relevant boxes within Captivate Sync™.
+
+If you need more guidance, we've put together [full instructions and video steps](https://help.captivate.fm/en/articles/2761714-how-to-authenticate-captivate-sync-after-installation).
 
 
-= Do you need help? =
+= How to find help =
+For help with Captivate Sync™, take a look at the FAQs and step-by-step guides in our [help section](https://help.captivate.fm). If you can't find the answers you need, reach out to us on the [support forum](https://wordpress.org/support/plugin/captivatesync-trade/) or get in touch via the chat feature on the [Captivate dashboard](https://my.captivate.fm/).
 
-* Login to your [Captivate dashboard](https://my.captivate.fm/) or visit the [Captivate help section](https://help.captivate.fm)
 
 == Frequently Asked Questions ==
 
+ = What is Captivate Sync™? =
+Captivate Sync™ is our dedicated free plugin for self-hosted WordPress podcast websites.
+
  = Do I need a Captivate podcast hosting account to use Captivate Sync™? =
-Yes, you need a Captivate account, you can either be part of another show’s team or manage your own paid for account.
+Yes. You can use Captivate Sync™ either as a part of a podcast team or with your own Captivate account. For a full list of features, prices and to start a free 7-day trial, [check out the website](https://www.captivate.fm/features/).
+
+ = Can I manage all of my podcasting process from my custom WordPress website? =
+Captivate Sync™ has been designed to work harmoniously synchronise your custom WordPress website with your Captivate podcast hosting dashboard.
+You can create, schedule, publish and edit, all your episodes from your WordPress dashboard, and these changes will automatically update in your Captivate account.
+There are some features that you will need to hop on over to your Captivate account for, including [managing team members](https://help.captivate.fm/en/articles/4424098-how-to-edit-a-user-role-assign-them-to-a-new-podcast-and-delete-users), billing changes and other account changes.
+
+ = Why is my WordPress site not updating with new episodes? =
+While Captivate Sync™ will automatically update your WordPress site with new episodes, occasionally you may need to manually reconnect the plugin to Captivate. This is super easy to do, and you can follow the steps to do that in [our help articl](https://help.captivate.fm/en/articles/2761645-manually-synchronizing-your-podcast-s-and-your-wordpress-website)
+
+ = Won't my custom WordPress website get bloated by all the mp3 uploads for my podcast? =
+Nope, not with Captivate Sync! Any file you upload and publish via Sync is still hosted on your Captivate account, so there is no extra files being added to your WordPress database.
+
 
 == Installation ==
 To install Captivate Sync™ manually, please follow these steps:
@@ -35,6 +99,19 @@ To install Captivate Sync™ manually, please follow these steps:
 2. List of your episodes that are synced to your website.
 
 == Changelog ==
+
+= 2.0.0 =
+* Released on 25/02/2021
+* We've stripped back the plugin and added extra theme support straight out of the box
+* Added shortcode feature
+* Added default author option for each show
+* Added podcast management for non-admin users
+* Added discussion section on episode edit screen
+* Added new page mapping feature for usage with custom shortcodes
+* Bug fix: new published/scheduled episodes will be pulled within 1 hour
+* Bug fix: Upload Audio File button not working after updating to WordPress 5.6
+* Bug fix: Unable to save draft episode without audio file on Safari
+* Bug fix: Page mapped for episodes not showing the correct page title on some themes
 
 = 1.1.2 =
 * Released on 09/07/2020

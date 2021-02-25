@@ -17,7 +17,7 @@ jQuery( document ).ready(
 			uploadMultiple: false,
 			parallelUploads: 1,
 			maxFiles: 1,
-			maxFilesize: 150,
+			maxFilesize: 300,
 			url: cfm_script.cfm_url + '/shows/' + show_id + '/media',
 			acceptedFiles: '.mp3',
 			addRemoveLinks: false,
@@ -49,8 +49,8 @@ jQuery( document ).ready(
 						var fileSize 	= file.size,
 							filesCount  = podcastDropzone.files.length;
 							
-						if ( fileSize > 157286400 ) { // 150MB
-							alert( "Max file size exceeded (150MB)." );
+						if ( fileSize > 314572800 ) { // 300MB
+							alert( "Max file size exceeded (300MB)." );
 						}
 
 						// remove other files.
@@ -416,7 +416,7 @@ jQuery( document ).ready(
 				);
 
 				image_frame.on(
-					'close',
+					'select',
 					function() {
 						
 						var selection  = image_frame.state().get( 'selection' );
@@ -497,7 +497,7 @@ jQuery( document ).ready(
 				);
 
 				image_frame.on(
-					'close',
+					'select',
 					function() {
 						// On close, get selections and save to the hidden input.
 						// plus other AJAX stuff to refresh the image preview.
@@ -562,12 +562,11 @@ jQuery( document ).ready(
 		);
 
 		// submit validation.
+		var clicked_button = null;
 		$( document ).on(
 			'submit',
 			'#cfm-form-publish-episode',
 			function(e) {
-				var button = e.submittedVia;
-				var clicked_button = $(document.activeElement).attr("name");
 				var post_title 	 = $( '#post_title' ).val(),
 				shownotes        = $( 'textarea[name=post_content]' ).val(),
 				wordpress_editor_shownotes = tinymce.activeEditor.getContent(),
@@ -624,6 +623,28 @@ jQuery( document ).ready(
 				}
 			}
 		);
+		$( document ).on(
+			'click',
+			'#episode_draft',
+			function(e) {
+			    clicked_button = 'episode_draft';
+			}
+		);
+		$( document ).on(
+			'click',
+			'#episode_update',
+			function(e) {
+			    clicked_button = 'episode_update';
+			}
+		);
+		$( document ).on(
+			'click',
+			'#episode_publish',
+			function(e) {
+			    clicked_button = 'episode_publish';
+			}
+		);
+		
 		$( document ).on(
 			'keyup',
 			'#post_title',

@@ -30,10 +30,17 @@
 	font-weight: normal;
 	margin-bottom: 20px;
 }
-/*.cfm-data-table table.dataTable thead .sorting_asc {
-	background-image: none;
+.cfm-data-table table.dataTable thead .cfm-th-num {
+	background-position: 42px center;
 }
-*/
+.cfm-data-table table.dataTable thead .cfm-th-title {
+	background-position: 94px center;
+}
+.cfm-data-table table.dataTable thead .cfm-th-date {
+	
+	background-position: 70px center;
+}
+
 .cfm-data-table table.dataTable tbody td.cfm-td-btn {
 	padding-left: 5px;
 	padding-right: 5px;

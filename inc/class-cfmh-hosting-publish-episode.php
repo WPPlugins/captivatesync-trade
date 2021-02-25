@@ -51,15 +51,9 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 					if ( ('' == $_POST['post_content_wp']) && isset($_POST['enable_wordpress_editor']) && 'on' == $_POST['enable_wordpress_editor']) {
 						++$errors; }
 
-					$itunes_title = isset( $_POST['itunesTitle'] ) ? sanitize_text_field( wp_unslash( $_POST['itunesTitle'] ) ) : '';
+					$itunes_title = ( isset( $_POST['post_title_check'] ) && isset( $_POST['itunesTitle'] ) ) ? sanitize_text_field( wp_unslash( $_POST['itunesTitle'] ) ) : '';
 					$post_title   = isset( $_POST['post_title'] ) ? sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) : '';
 					$enable_wordpress_editor = isset( $_POST['enable_wordpress_editor'] ) ? sanitize_text_field( wp_unslash( $_POST['enable_wordpress_editor'] ) ) : 'off';
-
-					if ( $post_title != $itunes_title && '' != $itunes_title ) {
-						$itunes_title = $itunes_title;
-					} else {
-						$itunes_title = $post_title;
-					}
 
 					// Post data.
 					$post_author = isset( $_POST['post_author'] ) ? sanitize_text_field( wp_unslash( $_POST['post_author'] ) ) : get_current_user_id();
@@ -94,6 +88,9 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						$post_data['post_name'] = sanitize_title( wp_unslash( $_POST['new_post_name'] ) );
 						$episode_info['slug'] = sanitize_title( wp_unslash( $_POST['new_post_name'] ) );
 					}
+					
+					$post_data['comment_status'] = isset( $_POST['website_comment'] ) ? 'open' : 'closed';
+					$post_data['ping_status'] = isset( $_POST['website_ping'] ) ? 'open' : 'closed';
 
 					$post_data['post_date']     = $post_datetime;
 					$post_data['post_date_gmt'] = get_gmt_from_date( $post_datetime, 'Y-m-d H:i:s' );
@@ -281,6 +278,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 							$response = wp_remote_request(
 								CFMH_API_URL . '/episodes/' . $cfm_episode_id,
 								array(
+									'timeout' => 500,
 									'body'    => $episode_info,
 									'method'  => 'PUT',
 									'headers' => array(
@@ -318,6 +316,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 							$response = wp_remote_post(
 								CFMH_API_URL . '/episodes',
 								array(
+									'timeout' => 500,
 									'body'    => $episode_info,
 									'headers' => array(
 										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),

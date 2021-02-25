@@ -8,7 +8,7 @@
 
 	<?php require CFMH . 'inc/templates/header.php'; ?>
 	
-	<?php $shows = cfm_get_shows(); ?>
+	<?php $shows = cfm_get_shows(); $user_shows = get_user_meta( get_current_user_id(), 'cfm_user_shows', true ); ?>
 	
 	<div id="cfm-message" class="cfm-message"></div>
 	
@@ -17,35 +17,39 @@
 		<div class="cfm-shows">
 
 			<div class="row">
-
-				<div class="col-12">
-					
-					<div class="mb-4">
-												
-						<?php
-						if ( isset( $_GET['page'] ) && ( 'cfm-hosting-publish-episode' != sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) ) :
-
-							if ( ! empty( $shows ) ) {
-								echo '<button name="syncShows" class="btn btn-secondary btn-sm mr-4">Manually Sync Show Data</button>';
-							}
-							?>
-
-							<button type="button" name="CFMPickShows" class="btn btn-secondary btn-sm">Add/Remove Shows</button>
+				
+				<?php if ( current_user_can( 'manage_options' ) ) : ?>
+					<div class="col-12">
 						
-						<?php endif; ?>
+						<div class="mb-4">
+													
+							<?php
+							if ( isset( $_GET['page'] ) && ( 'cfm-hosting-publish-episode' != sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) ) :
+
+								if ( ! empty( $shows ) ) {
+									echo '<button name="syncShows" class="btn btn-secondary btn-sm mr-4">Manually Sync Show Data</button>';
+								}
+								?>
+
+								<button type="button" name="CFMPickShows" class="btn btn-secondary btn-sm">Add/Remove Shows</button>
+							
+							<?php endif; ?>
+
+						</div>
 
 					</div>
-
-				</div>
+				<?php endif; ?>
 			
 				<?php
 
 				if ( ! empty( $shows ) ) {
 
 					foreach ( $shows as $show ) {
+						
+						if ( current_user_can( 'manage_options' ) || ( ! current_user_can( 'manage_options' ) && ! empty( $user_shows ) && in_array( $show['id'], $user_shows ) ) ) {
 						?>
 
-						<div class="col-lg-6 mb-4">							
+						<div class="col-lg-6 mb-4">
 
 							<div class="media show-object">
 								<img class="mr-3" src="<?php echo esc_attr( $show['artwork'] ); ?>" alt="<?php echo esc_attr( $show['title'] ); ?>'s Artwork" width="160px" height="160px">
@@ -54,16 +58,14 @@
 									<div class="small last-sync">
 										<strong>Last Sync:</strong> <?php echo esc_html( gmdate( 'Y-m-d h:ia', strtotime( $show['last_synchronised'] ) ) ); ?>
 									</div>
-									<div class="mt-2">
-										<?php
-										printf(
-											__( '%s' ),
+									<div class="row mt-2">
+										<div class="col-lg-6">
+											<?php
 											wp_dropdown_pages(
 												array(
 													'name' => 'page_for_show',
-													'id'   => $show['id'],
-													'echo' => 0,
-													'show_option_none' => __( '&mdash; Page Mapping &mdash;' ),
+													'id'   => 'show_' . $show['id'],
+													'show_option_none' => __( 'Page Mapping' ),
 													'option_none_value' => '0',
 													'class' => 'form-control',
 													'selected' => cfm_get_show_info(
@@ -71,9 +73,48 @@
 														'index_page'
 													),
 												)
-											)
-										);
+											);
+											?>
+										</div>
+										
+										<div class="col-lg-6">
+											<?php 
+											$query_users_ids_by_role = [
+												'fields' => ['id'],
+												'role__in' => ['administrator', 'editor', 'author'],
+											];
+											$array_of_users = get_users( $query_users_ids_by_role );
+											$array_of_users_ids = array_map( function ( $user ) {
+												return $user->id;
+											}, $array_of_users );
+											$users_ids_list = implode( ',', $array_of_users_ids );
+											 
+											wp_dropdown_users( 
+												array( 
+													'name' => 'author_for_show',
+													'id'   => 'author_' . $show['id'],
+													'show'   => 'display_name_with_login',
+													'show_option_none' => __( 'Author' ),
+													'option_none_value' => '0',
+													'class' => 'form-control',
+													'include' => $users_ids_list,
+													'selected' => cfm_get_show_info(
+														$show['id'],
+														'author'
+													),
+												) 
+											);
+											?>
+										</div>
+									</div>
+									
+									<div class="mt-2">
+										<?php 
+										// always '1' if not exists/empty or checked.
+										$display_episodes = cfm_get_show_info( $show['id'], 'display_episodes' ) == '0' ? '0' : '1'; 
 										?>
+										
+										<label><input type="checkbox" name="display_episodes" id="<?php echo 'display_' . esc_attr( $show['id'] ); ?>" value="1" <?php checked( $display_episodes, '1' ); ?>> Display episodes on the selected page?</label>
 									</div>
 
 									<hr>
@@ -89,6 +130,7 @@
 							</div>
 						</div>
 
+						<?php } ?>
 					<?php } ?>
 					
 				<?php } else { ?>

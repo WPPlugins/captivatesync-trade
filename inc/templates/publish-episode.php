@@ -7,6 +7,7 @@ $show_id 		= cfm_get_show_id();
 $episode_id 	= isset( $_GET['eid'] ) ? (int) sanitize_text_field( wp_unslash( $_GET['eid'] ) ) : 0;
 $is_edit 		= 0 != $episode_id ? true : false;
 $post_status 	= get_post_status( $episode_id );
+$user_shows 	= get_user_meta( get_current_user_id(), 'cfm_user_shows', true );
 
 if ( ! cfm_is_show_exists( $show_id ) ) {
 	wp_die( '<p>Show does not exists.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
@@ -14,6 +15,10 @@ if ( ! cfm_is_show_exists( $show_id ) ) {
 
 if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	wp_die( '<p>Episode does not exists.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
+}
+
+if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! empty( $user_shows ) && ! in_array( $show_id, $user_shows ) ) ) ) {
+	wp_die( '<p>Sorry, you are not allowed to access this page.</p>', '', array( 'link_url' => esc_url( admin_url( 'admin.php?page=pw-dashboard' ) ), 'link_text' => 'Return to Dashboard' ) );
 }
 ?>
 
@@ -33,6 +38,8 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 	$post_name       = get_post_field( 'post_name', $episode_id );
 	$post_author     = get_post_field( 'post_author', $episode_id );
 	$post_excerpt 	 = get_post_field( 'post_excerpt', $episode_id );
+	$comment_status	 = get_post_field( 'comment_status', $episode_id );
+	$ping_status 	 = get_post_field( 'ping_status', $episode_id );
 	$editor_type 	 = get_post_meta( $episode_id, 'cfm_enable_wordpress_editor', true);
 	$itunes_title    = get_post_meta( $episode_id, 'cfm_episode_itunes_title', true );
 	$itunes_subtitle = get_post_meta( $episode_id, 'cfm_episode_itunes_subtitle', true );
@@ -285,7 +292,7 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 												<label for="post_author">AUTHOR <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Episode author."></i></label>
 												
 												<?php
-												$author_id = ( $is_edit ) ? (int) $post_author : get_current_user_id();
+												$author_id = ( $is_edit ) ? (int) $post_author : cfm_get_show_author( $show_id );
 												
 												wp_dropdown_users( array( 
 													'name'	 				=> 'post_author', 
@@ -297,7 +304,7 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											</div>
 										<?php endif; ?>
 										
-										<div class="cfm-field cfm-episode-website-categories mt-4">
+										<div class="cfm-field cfm-field-list-check cfm-episode-website-categories mt-4">
 											<label for="website_category">WEBSITE CATEGORIES <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Categoires."></i></label>
 											
 											<div class="cfm-website-categories-wrap">
@@ -355,7 +362,7 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											</div>
 										</div>
 										
-										<div class="cfm-field cfm-episode-website-tags mt-4">
+										<div class="cfm-field cfm-field-list-check cfm-episode-website-tags mt-4">
 											<label for="website_tags">WEBSITE TAGS <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Tags."></i></label>
 											
 											<div class="cfm-website-tags-wrap">
@@ -385,6 +392,22 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 											
 										</div>
 										
+										<div class="cfm-field cfm-field-list-check cfm-episode-website-discussion mt-4">
+											<label for="website_discussion">WEBSITE DISCUSSION <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Enable/disable comments and pingbacks &amp; trackbacks."></i></label>
+											
+											<div class="cfm-website-discussion-wrap">
+												<?php
+												$comment_status_check = $is_edit ? $comment_status : get_default_comment_status( 'captivate_podcast', 'comment' );
+												$ping_status_check = $is_edit ? $ping_status : get_default_comment_status( 'captivate_podcast', 'pingback' );
+												?>
+												<ul>
+													<li><label class="selectit"><input type="checkbox" name="website_comment" value="" <?php checked( $comment_status_check, 'open' ); ?>> Allow comments</label></li>
+
+													<li><label class="selectit"><input type="checkbox" name="website_ping" value="" <?php checked( $ping_status_check, 'open' ); ?>> Allow pingbacks &amp; trackbacks</label></li>
+												</ul>
+											</div>
+										</div>
+										
 									</div>
 								</div>
 								
@@ -405,12 +428,12 @@ if ( $is_edit && ( 'trash' == $post_status || false === $post_status ) ) {
 										
 										<div class="cfm-field cfm-website-episode-title-check mt-4">
 											<label class="label-checkbox">
-												<input type="checkbox" class="form-checkbox" id="post_title_check" value="" <?php echo ( $is_edit && html_entity_decode( $post_title ) != html_entity_decode( $itunes_title ) ) ? 'checked="checked"' : ''; ?>> 
+												<input type="checkbox" class="form-checkbox" id="post_title_check" name="post_title_check" value="" <?php echo ( $is_edit && '' != $itunes_title ) ? 'checked="checked"' : ''; ?>> 
 												Display a different episode title on Apple Podcasts? <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Use this if you would like to display a different episode title in Apple Podcasts, for example a title without the episode number in it."></i>
 											</label>
 										</div>
 										
-										<div class="cfm-field cfm-website-episode-title mt-2 hidden"<?php echo ( $is_edit && html_entity_decode( $post_title ) != html_entity_decode( $itunes_title ) ) ? ' style="display: block;"' : ''; ?>>
+										<div class="cfm-field cfm-website-episode-title mt-2 hidden"<?php echo ( $is_edit && '' != $itunes_title ) ? ' style="display: block;"' : ''; ?>>
 											<label for="itunesTitle">APPLE PODCASTS TITLE</label>
 											
 											<input type="text" class="form-control" id="itunesTitle" name="itunesTitle" value="<?php echo esc_attr( $itunes_title ); ?>">

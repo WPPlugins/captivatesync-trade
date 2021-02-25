@@ -78,8 +78,6 @@ jQuery( document ).ready( function( $ ) {
 				
 			},
 			success: function( response ) {
-			
-				// console.log(response);
 				
 				if ( 'success' == response ) {
 					$( '#cfm-message' ).html( '<p>Sync complete!</p>' );
@@ -215,9 +213,13 @@ jQuery( document ).ready( function( $ ) {
 		
 		e.preventDefault();	
 		
-		var show_id = $(this).prop('id'),
+		var s_id = $(this).prop('id'),
+			show_id = s_id.split('_')[1],
 			page_id = $(this).val();
-		
+			
+		$(document).disableFields('input[name=display_episodes]');
+		$(document).disableFields('select[name=page_for_show]');
+		$(document).disableFields('select[name=author_for_show]');
 	
 		$.ajax({
 			url: cfmsync.ajaxurl,
@@ -228,27 +230,109 @@ jQuery( document ).ready( function( $ ) {
 				show_id: show_id,
 				page_id: page_id
 			},
-			beforeSend: function( response ) {
-				
-				if ( $( '#loading_' + show_id ).length == 0 ) {
-				
-					$('<p id="loading_' + show_id + '">Processing...</p>').insertAfter('#' + show_id);
-				
+			success: function( response ) {
+							
+				if ( 'success' == response ) {
+					cfmsync_toaster('success', 'Podcast episodes will appear on this page, now');
+				}
+				else {
+					cfmsync_toaster('error', response);
 				}
 				
+				setTimeout(function(){
+					$(document).enableFields('input[name=display_episodes]');
+					$(document).enableFields('select[name=page_for_show]');
+					$(document).enableFields('select[name=author_for_show]');
+				}, 5000);
+			}
+		} );
+	
+		e.preventDefault();
+			
+    });
+	
+	$(document).on( 'change', 'select[name=author_for_show]', function(e) {
+		
+		e.preventDefault();	
+		
+		var s_id = $(this).prop('id'),
+			show_id = s_id.split('_')[1],
+			author_id = $(this).val();
+			
+		$(document).disableFields('input[name=display_episodes]');
+		$(document).disableFields('select[name=page_for_show]');
+		$(document).disableFields('select[name=author_for_show]');
+	
+		$.ajax({
+			url: cfmsync.ajaxurl,
+			type: 'post',
+			data: {
+				action: 'set-show-author',
+				_nonce: cfmsync.ajaxnonce,
+				show_id: show_id,
+				author_id: author_id
 			},
 			success: function( response ) {
 							
 				if ( 'success' == response ) {
-					$( '#loading_' + show_id ).html( '<p>Podcast episodes will appear on this page, now.</p>' );
+					cfmsync_toaster('success', 'Show author has been set successfully');
 				}
 				else {
-					$( '#loading_' + show_id ).html( '<p>' + response + '</p>' );
+					cfmsync_toaster('error', response);
 				}
 				
-				$('#loading_' + show_id).delay(2000).fadeOut('fast', function(){
-				  $(this).remove();
-				});
+				setTimeout(function(){
+					$(document).enableFields('input[name=display_episodes]');
+					$(document).enableFields('select[name=page_for_show]');
+					$(document).enableFields('select[name=author_for_show]');
+				}, 5000);
+			}
+		} );
+	
+		e.preventDefault();
+			
+    });
+	
+	$(document).on( 'change', 'input[name=display_episodes]', function(e) {
+		
+		e.preventDefault();	
+		
+		var s_id = $(this).prop('id'),
+			show_id = s_id.split('_')[1],
+			display_episodes = ( this.checked ) ? '1' :'0';
+		
+		$(document).disableFields('input[name=display_episodes]');
+		$(document).disableFields('select[name=page_for_show]');
+		$(document).disableFields('select[name=author_for_show]');
+		
+		$.ajax({
+			url: cfmsync.ajaxurl,
+			type: 'post',
+			data: {
+				action: 'set-display-episodes',
+				_nonce: cfmsync.ajaxnonce,
+				show_id: show_id,
+				display_episodes: display_episodes
+			},
+			success: function( response ) {
+				
+				if ( 'success' == response ) {
+					if ( display_episodes == '0' ) {
+						cfmsync_toaster('success', 'Episodes will not appear on the selected page');
+					}
+					else {
+						cfmsync_toaster('success', 'Episodes will now appear on the selected page');
+					}
+				}
+				else {
+					cfmsync_toaster('error', response);
+				}
+				
+				setTimeout(function(){
+					$(document).enableFields('input[name=display_episodes]');
+					$(document).enableFields('select[name=page_for_show]');
+					$(document).enableFields('select[name=author_for_show]');
+				}, 5000);
 			}
 		} );
 	
@@ -330,8 +414,6 @@ jQuery( document ).ready( function( $ ) {
 					
 				},
 				success: function( response ) {
-				
-					console.log(response);
 					
 					if ( 'success' == response ) {
 						$( '#cfm-message' ).html( '<p>User credentials credentials, shows, and episodes removed successfully.</p>' );
@@ -348,5 +430,31 @@ jQuery( document ).ready( function( $ ) {
 		e.preventDefault();
 			
     });
+	
+	$.fn.disableFields = function(field_attr) {
+		
+		if (field_attr != "") {
+			console.log(field_attr);
+			$(field_attr).each(function() {
+				$(this).prop('disabled', true);
+			});
+			
+		}
+		
+	}
+	
+	$.fn.enableFields = function(field_attr) {
+		
+		if (field_attr != "") {
+			
+			var fields = $(field_attr);
+			
+			fields.each(function() {
+				$(this).prop('disabled', false);
+			});
+			
+		}
+		
+	}
 
 });

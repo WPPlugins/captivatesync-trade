@@ -17,7 +17,6 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 	class CFMH_Hosting_Sync_Front {
 
 		static $page_id = 0;
-		static $is_index_page = false;
 		
 		/**
 		 * Enqueueu assets
@@ -25,10 +24,14 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 * @since 1.1
 		 */
 		public static function assets() {
+			
+			wp_enqueue_script( 'cfmsync-player-api', CFMH_URL . 'captivate-sync-assets/js/player-api-min.js', array(), CFMH_VERSION, true );
+			
 			if ( is_singular( 'captivate_podcast' ) ) {
-				wp_enqueue_script( 'cfmsync-player-api', CFMH_URL . 'captivate-sync-assets/js/player-api-min.js', array(), '1.1.0', true );
-				wp_enqueue_script( 'cfmsync-player-js', CFMH_URL . 'captivate-sync-assets/js/player-js-min.js', array( 'jquery' ), '1.1.0', true );
+				wp_enqueue_script( 'cfmsync-player-js', CFMH_URL . 'captivate-sync-assets/js/player-js-min.js', array( 'jquery' ), CFMH_VERSION, true );
 			}
+			
+			wp_enqueue_style( 'cfmsync-shortcode', CFMH_URL . 'captivate-sync-assets/css/shortcode-min.css', array(), CFMH_VERSION );
 		}
 
 		/**
@@ -40,7 +43,9 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 */
 		public static function index_page( $query ) {
 
-			self::$page_id = $query->queried_object_id;
+			if ( empty( self::$page_id ) ) {
+				self::$page_id = $query->queried_object_id;
+			}
 
 			$shows       = cfm_get_shows();
 			$index_pages = array();
@@ -52,49 +57,83 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					}
 				}
 			}
-			
-			$queried_object_id = $query->queried_object_id; // current page id.
 
-			if ( array_key_exists( $queried_object_id, $index_pages ) && $query->is_main_query() ) {
+			if ( array_key_exists( self::$page_id, $index_pages ) && $query->is_main_query() && ! is_admin() ) {
+					
+				$theme = wp_get_theme();
+				$show_id = $index_pages[ self::$page_id ];
 				
-				self::$is_index_page = true;
+				if ( cfm_get_show_info( $show_id, 'display_episodes' ) != '0' ) {
+				
+					// target Divi theme.
+					if ( 'Divi' == $theme->name || 'Divi' == $theme->parent_theme ) {
+						add_filter( 'template_include', 'cfm_index_page_template', 999 );
+						
+						/**
+						 * Index page for divi
+						 *
+						 * @since 1.2.3
+						 * @param string $template  Template for index.
+						 * @return new template
+						 */
+						function cfm_index_page_template( $template ) {
+							
+							$index_page_template = locate_template( array( 'captivate.php', 'archive.php', 'index.php' ) );
+							
+							if ( '' != $index_page_template ) {
+								return $index_page_template;
+							}
+							
+							return $template;
 
-				add_filter( 'template_include', 'cfm_index_page_template', 99 );
-
-				/**
-				 * Index page
-				 *
-				 * @since 1.0
-				 * @param string $template  Template for index.
-				 * @return new template
-				 */
-				function cfm_index_page_template( $template ) {
-					
-					$captivate_template = locate_template( array( 'captivate.php' ) );
-					$index_template = locate_template( array( 'index.php' ) );
-					
-					if ( '' != $captivate_template ) {
-						return $captivate_template;
-					} else {
-						if ( '' != $index_template ) {
-							return $index_template;
 						}
+						
+						$query->is_post_type_archive = true;
+						
 					}
+					else {
+						$query->is_archive	= true;
+					}
+					
+					$query->is_page     = false;
+					$query->is_singular	= false;
+					$query->set( 'post_type', 'captivate_podcast' );
+					$query->set( 'meta_key', 'cfm_show_id' );
+					$query->set( 'meta_value', $show_id );
 
+					add_filter( 'pre_option_page_for_posts', array( 'CFMH_Hosting_Sync_Front', 'pre_option_page_for_posts_function' ) );
+					add_filter( 'pre_option_show_on_front', array( 'CFMH_Hosting_Sync_Front', 'pre_option_show_on_front_function' ) );
+					
+					/**
+					 * Index page title
+					 *
+					 * @since 1.1.3
+					 * @param array $title
+					 * @return $title | $site_name
+					 */
+					add_filter( 'pre_get_document_title', 'index_page_title', 999 );
+					function index_page_title( $title ) {
+						
+						return get_the_title( CFMH_Hosting_Sync_Front::$page_id ) . ' | ' . get_bloginfo( 'name' );
+
+					}
+					
+					/**
+					 * Archive page title
+					 *
+					 * @since 1.1.3
+					 * @param array $title
+					 * @return $title
+					 */
+					add_filter( 'get_the_archive_title', 'archive_page_title', 999 );
+					function archive_page_title( $title ) {
+						
+						return get_the_title( CFMH_Hosting_Sync_Front::$page_id );
+
+					}
+					
 				}
-
-				$show_id = $index_pages[ $queried_object_id ];
-
-				add_filter( 'pre_option_page_for_posts', array( 'CFMH_Hosting_Sync_Front', 'pre_option_page_for_posts_function' ) );
-				add_filter( 'pre_option_show_on_front', array( 'CFMH_Hosting_Sync_Front', 'pre_option_show_on_front_function' ) );
-
-				$query->set( 'post_type', 'captivate_podcast' );
-				$query->is_singular = false;
-				$query->is_page     = true;
-
-				$query->set( 'meta_key', 'cfm_show_id' );
-				$query->set( 'meta_value', $show_id );
-
+				
 			}
 
 		}
@@ -117,25 +156,6 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 */
 		public static function pre_option_show_on_front_function() {
 			return 'page';
-		}
-		
-		/**
-		 * Index page title
-		 *
-		 * @since 1.0
-		 * @param array $title_parts
-		 * @return $title_parts
-		 */
-		public static function index_page_title( $title_parts ) {
-			
-			if ( self::$is_index_page ) {
-			
-				$title_parts['title'] = get_the_title( self::$page_id );
-			
-			}
-			
-			return $title_parts;
-			
 		}
 
 		/**
@@ -177,30 +197,16 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 			if ( ! class_exists( 'PWFT' ) ) {
 				
 				$output    = '';
-				$page_id   = self::$page_id;
 				$post_id   = get_the_ID();
 				$post_type = get_post_type( $post_id );
 
 				if ( 'captivate_podcast' == $post_type ) {
-
-					global $wpdb;
-					$table_name     = $wpdb->prefix . 'cfm_shows';
-					$page_show_id   = $wpdb->get_row( $wpdb->prepare( "SELECT show_id FROM $table_name WHERE cfm_option = %s AND cfm_value = %s", 'index_page', $page_id ) );
+					
 					$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
 
-					$index_page = null !== $page_show_id ? cfm_get_show_info( $page_show_id->show_id, 'index_page' ) : 0;
-
-					if ( $page_id === (int) $index_page ) {
-						$output .= '<h2 class="entry-title"><a href="' . get_permalink() . '" rel="bookmark">' . get_the_title() . '</a></h2>';
-					}
-
-					$output .= '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
-
+					$output .= '<div class="cfm-player-iframe" style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
+					
 					$output .= $content;
-
-					if ( $page_id === (int) $index_page ) {
-						$output .= '<p><a href="' . get_permalink() . '" rel="bookmark">Listen to this episode</a></p>';
-					}
 					
 				} else {
 					$output .= $content;
@@ -277,16 +283,17 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 				global $post;
 				$post_id = $post->ID;
-
-				$cfm_episode_id        = get_post_meta( $post_id, 'cfm_episode_id', true );
-				$cfm_episode_title     = get_the_title( $post_id );
-				$cfm_episode_shownotes = cfm_limit_characters( get_the_excerpt(), 140, '' );
-				$cfm_episode_content   = cfm_limit_characters( get_the_excerpt(), 152, '' );
-				$cfm_episode_artwork   = get_post_meta( $post_id, 'cfm_episode_artwork', true );
+				
+				$cfm_show_id 			= get_post_meta( $post_id, 'cfm_show_id', true );
+				$cfm_episode_id        	= get_post_meta( $post_id, 'cfm_episode_id', true );
+				$cfm_episode_title     	= get_the_title( $post_id );
+				$cfm_episode_shownotes 	= cfm_limit_characters( get_the_excerpt(), 140, '' );
+				$cfm_episode_content   	= cfm_limit_characters( get_the_excerpt(), 152, '' );
+				$cfm_episode_artwork   	= get_post_meta( $post_id, 'cfm_episode_artwork', true );
+				$cfm_episode_artwork   	= ( $cfm_episode_artwork ) ? $cfm_episode_artwork : cfm_get_show_info( $cfm_show_id, 'artwork' );
 
 				$cfm_episode_seo_title   = get_post_meta( $post_id, 'cfm_episode_seo_title', true );
 				$cfm_episode_seo_description   = get_post_meta( $post_id, 'cfm_episode_seo_description', true );
-
 
 				echo '	<meta property="twitter:card" content="player" />' . "\n";
 				echo '	<meta property="twitter:player" content="https://player.captivate.fm/' . esc_attr( $cfm_episode_id ) . '/twitter/">' . "\n";

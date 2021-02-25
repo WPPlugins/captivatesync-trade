@@ -3898,7 +3898,7 @@ BODY STYLING
 .cfmh {
   overflow: hidden; }
 
-.wrap.cfmh.cfm-hosting-podcasts, .wrap.cfmh.cfm-hosting-publish-episode, .wrap.cfmh.cfm-hosting-podcast-episodes, .wrap.cfmh.cfm-hosting-credentials {
+.wrap.cfmh.cfm-hosting-podcasts, .wrap.cfmh.cfm-hosting-publish-episode, .wrap.cfmh.cfm-hosting-podcast-episodes, .wrap.cfmh.cfm-hosting-credentials, .wrap.cfmh.cfm-hosting-shortcode {
   width: 90%;
   max-width: 1280px;
   margin: auto;
@@ -4219,10 +4219,8 @@ EPISODE PUBLISH
   max-height: 214px;
   overflow-y: auto; }
 
-.cfm-website-categories-wrap ul li,
-.cfm-website-categories-wrap ul label,
-.cfm-website-tags-wrap ul li,
-.cfm-website-tags-wrap ul label {
+.cfm-field-list-check ul li,
+.cfm-field-list-check ul label {
   margin: 0; }
 
 .cfm-website-categories-wrap ul.children {
@@ -4328,6 +4326,50 @@ select.form-control:not([size]):not([multiple]) {
   font-size: 16px !important;
   height: auto;
   min-height: 38px; }
+
+.cfm-toast-container {
+    pointer-events: none;
+    position: fixed;
+    z-index: 999999;
+    top: 40px;
+    right: 10px;
+}
+.cfm-toaster {
+    opacity: 0;
+    transition: opacity .5s linear;
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 6px;
+    padding: 15px 15px 15px 50px;
+    width: 300px;
+    border-radius: 3px;
+    background-position: 15px center;
+    background-repeat: no-repeat;
+    background-size: 24px;
+    box-shadow: 0 0 12px #999;
+    color: #fff;
+}
+.cfm-toaster:before {
+    left: 15px;
+    position: absolute;
+    top: 50%;
+    height: 36px;
+    margin-top: -18px;
+    font-size: 24px;
+    font-family: "Font Awesome 5 Pro";
+}
+.cfm-toast-error {
+    background-color: #bd362f;
+}
+.cfm-toast-error:before {
+    content: "\f057";
+}
+.cfm-toast-success {
+    background-color: #51a351;
+}
+.cfm-toast-success:before {
+    content: "\f058";
+}
 
 @media screen and (max-width: 767px) {
   .wrap.cfmh.cfm-hosting-podcasts, .wrap.cfmh.cfm-hosting-publish-episode, .wrap.cfmh.cfm-hosting-podcast-episodes, .wrap.cfmh.cfm-hosting-credentials {

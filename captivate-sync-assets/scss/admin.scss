@@ -37,7 +37,7 @@ BODY STYLING
 }
 
 
-.wrap.cfmh.cfm-hosting-podcasts, .wrap.cfmh.cfm-hosting-publish-episode, .wrap.cfmh.cfm-hosting-podcast-episodes, .wrap.cfmh.cfm-hosting-credentials {
+.wrap.cfmh.cfm-hosting-podcasts, .wrap.cfmh.cfm-hosting-publish-episode, .wrap.cfmh.cfm-hosting-podcast-episodes, .wrap.cfmh.cfm-hosting-credentials, .wrap.cfmh.cfm-hosting-shortcode {
 	width: 90%;
 	max-width: 1280px;
 	margin: auto;
@@ -443,11 +443,9 @@ EPISODE PUBLISH
 	max-height: 214px;
 	overflow-y: auto;
 }
-	
-.cfm-website-categories-wrap ul li,
-.cfm-website-categories-wrap ul label,
-.cfm-website-tags-wrap ul li,
-.cfm-website-tags-wrap ul label {
+
+.cfm-field-list-check ul li,
+.cfm-field-list-check ul label {
 	margin: 0;
 }
 	
@@ -566,7 +564,9 @@ a.ui-datepicker-next:after {
 }
 
 select.form-control:not([size]):not([multiple]) {
-    height: 38px;
+	height: 38px;
+	padding: 7px !important;
+	line-height: 21px;
 }
 
 .form-control {

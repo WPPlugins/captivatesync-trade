@@ -3,7 +3,7 @@
  Plugin Name:  Captivate Sync&trade;
  Plugin URI:   https://captivate.fm/sync
  Description:  Captivate Sync&trade; is the WordPress podcasting plugin from Captivate.fm. Publish directly from your WordPress site or your Captivate podcast hosting account and stay in-sync wherever you are!
- Version:      1.1.2
+ Version:      2.0.0
  Author:       Captivate Audio Ltd
  Author URI:   https://www.captivate.fm
  **/
@@ -21,7 +21,7 @@ if ( ! defined( 'CFMH_URL' ) ) {
 }
 
 if ( ! defined( 'CFMH_VERSION' ) ) {
-	define( 'CFMH_VERSION', '1.1.0' );
+	define( 'CFMH_VERSION', '2.0.0' );
 }
 
 if ( ! defined( 'CFMH_API_URL' ) ) {
@@ -66,6 +66,10 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 			// Insert initial data.
 			register_activation_hook( __FILE__, array( $this, '_install' ) );
+
+			// Scheduler
+			register_activation_hook( __FILE__, array( $this, '_set_scheduler' ) );
+			register_deactivation_hook( __FILE__, array( $this, '_clear_scheduler' ) );
 
 			// Hooks, includes and authentication.
 			$this->_load_includes();
@@ -114,6 +118,35 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 			dbDelta( $cfm_shows_structure );
 
+			// clear plugin update notice.
+			update_option( 'cfm_plugin_updated', '1' );
+
+		}
+
+		/**
+		 * Set scheduler
+		 *
+		 * @since 1.0
+		 */
+		public static function _set_scheduler() {
+
+			// Set schedule to get new episodes from captivate and insert to WP
+			if ( ! wp_next_scheduled( 'cfm_sync_new_episodes' ) ) {
+				wp_schedule_event( time(), 'hourly', 'cfm_sync_new_episodes' );
+			}
+
+		}
+
+		/**
+		 * Clear scheduler
+		 *
+		 * @since 1.0
+		 */
+		public static function _clear_scheduler() {
+
+			// Clear schedule to get new episodes from captivate and insert to WP
+			wp_clear_scheduled_hook( 'cfm_sync_new_episodes' );
+
 		}
 
 		/**
@@ -126,6 +159,7 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			include_once CFMH . 'inc/functions.php';
 			include_once CFMH . 'inc/class-cfmh-hosting-data.php';
 			include_once CFMH . 'inc/class-cfmh-hosting-sync-front.php';
+			include_once CFMH . 'inc/class-cfmh-hosting-shortcode.php';
 
 			if ( is_admin() ) :
 				include_once CFMH . 'inc/class-cfmh-hosting-dashboard-admin.php';
@@ -144,13 +178,12 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 			add_action( 'init', array( 'CFMH_Hosting_Data', 'register' ) );
 			add_action( 'init', array( 'CFMH_Hosting_Data', 'unregister' ), 100 );
-			
+
 			// publish missed scheduled episodes
 			add_action( 'init', array( $this, 'publish_missed_scheduled' ), 0 );
 
 			// set show page.
 			add_action( 'pre_get_posts', array( 'CFMH_Hosting_Sync_Front', 'index_page' ) );
-			add_filter( 'document_title_parts', array( 'CFMH_Hosting_Sync_Front', 'index_page_title' ) );
 
 			// captivate_podcast rewrite slug.
 			add_filter( 'register_post_type_args', array( 'CFMH_Hosting_Sync_Front', 'register_post_type_args' ), 10, 2 );
@@ -167,12 +200,18 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 			// rss feed.
 			add_action( 'wp_head', array( 'CFMH_Hosting_Sync_Front', 'add_show_feed_rss' ), 1 );
-			
+
 			// player api.
 			add_action( 'wp_enqueue_scripts', array( 'CFMH_Hosting_Sync_Front', 'assets' ) );
-			
+
 			// auto-timestamp.
 			add_filter( 'the_content', array( 'CFMH_Hosting_Sync_Front', 'content_auto_timestamp' ), 11 );
+
+			// shortcode.
+			add_shortcode( 'cfm_captivate_episodes', array( 'CFM_Hosting_Shortcode', 'episodes_list' ) );
+
+			// Get new episodes from captivate and insert to WP
+			add_action( 'cfm_sync_new_episodes', array( $this, 'get_new_episodes' ) );
 
 			if ( is_admin() ) :
 
@@ -193,7 +232,13 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 				// set show page.
 				add_action( 'wp_ajax_set-show-page', array( 'CFMH_Hosting_Dashboard_Admin', 'set_show_page' ) );
-				
+
+				// set show author.
+				add_action( 'wp_ajax_set-show-author', array( 'CFMH_Hosting_Dashboard_Admin', 'set_show_author' ) );
+
+				// set display episodes.
+				add_action( 'wp_ajax_set-display-episodes', array( 'CFMH_Hosting_Dashboard_Admin', 'set_display_episodes' ) );
+
 				// delete episode.
 				add_action( 'wp_ajax_trash-episode', array( 'CFMH_Hosting_Dashboard_Admin', 'delete_episode' ) );
 
@@ -209,7 +254,18 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 				add_action( 'wp_ajax_select-shows', array( 'CFMH_Hosting_Sync_process', 'select_shows' ) );
 				add_action( 'wp_ajax_sync-shows', array( 'CFMH_Hosting_Sync_process', 'sync_shows' ) );
 
+				// user podcast management.
+				add_action( 'edit_user_profile', array( 'CFMH_Hosting_Dashboard_Admin', 'add_user_podcast_management' ) );
+				add_action( 'edit_user_profile_update', array( 'CFMH_Hosting_Dashboard_Admin', 'update_user_podcast_management' ) );
+
+				// extend timeout.
 				add_filter( 'http_request_timeout', 'CFMH_timeout_extend' );
+
+				// admin footer.
+				add_action( 'admin_footer', array( 'CFMH_Hosting_Dashboard_Admin', 'admin_footer' ) );
+
+				// admin notices.
+				add_action( 'admin_notices', array( 'CFMH_Hosting_Dashboard_Admin', 'plugin_update_notice' ) );
 
 				function CFMH_timeout_extend( $time ) {
 					// Default timeout is 5.
@@ -291,7 +347,7 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 							),
 						)
 					);
-					
+
 					// Debugging.
 					if ( cfm_is_debugging_on() ) {
 						$log_date = date( 'Y-m-d H:i:s', time() );
@@ -314,7 +370,7 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 			endif;
 		}
-		
+
 		/**
 		 * Check timestamp from transient and publish all missed scheduled episodes
 		 *
@@ -336,12 +392,12 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			global $wpdb;
 
 			$sql_query = "
-				SELECT 
-				ID 
-				FROM {$wpdb->posts} 
-				WHERE ( ( post_date > 0 && post_date <= %s ) ) 
-				AND post_status = 'future' 
-				AND post_type = 'captivate_podcast' 
+				SELECT
+				ID
+				FROM {$wpdb->posts}
+				WHERE ( ( post_date > 0 && post_date <= %s ) )
+				AND post_status = 'future'
+				AND post_type = 'captivate_podcast'
 				LIMIT 0, %d
 			";
 
@@ -360,6 +416,24 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 
 				wp_publish_post( $scheduled_post_id );
 			}
+		}
+
+		/**
+		 * Get new episodes
+		 *
+		 * @since 1.0
+		 * @return void
+		 */
+		public static function get_new_episodes() {
+
+			$current_shows = cfm_get_show_ids();
+
+			foreach ( $current_shows as $show_id ) {
+
+				$sync_show = cfm_get_new_episodes( $show_id );
+
+			}
+
 		}
 
 	}
