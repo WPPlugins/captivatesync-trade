@@ -6,7 +6,7 @@
 
 <div class="wrap cfmh cfm-hosting-credentials">
 
-	<?php require CFMH . 'inc/templates/header.php'; ?>
+	<?php require CFMH . 'inc/templates/template-parts/header.php'; ?>
 		
 	<div id="cfm-message" class="cfm-message"></div>
 	
@@ -94,6 +94,6 @@
 	
 	</div><!--/ .cfm-content-wrap -->
 
-	<?php require CFMH . 'inc/templates/footer.php'; ?>
+	<?php require CFMH . 'inc/templates/template-parts/footer.php'; ?>
 	
 </div><!--/ .wrap -->

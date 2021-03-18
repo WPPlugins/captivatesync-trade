@@ -6,23 +6,23 @@
 
 <div class="wrap cfmh cfm-hosting-podcasts">
 
-	<?php require CFMH . 'inc/templates/header.php'; ?>
-	
+	<?php require CFMH . 'inc/templates/template-parts/header.php'; ?>
+
 	<?php $shows = cfm_get_shows(); $user_shows = get_user_meta( get_current_user_id(), 'cfm_user_shows', true ); ?>
-	
+
 	<div id="cfm-message" class="cfm-message"></div>
-	
+
 	<div class="cfm-content-wrap">
 
 		<div class="cfm-shows">
 
 			<div class="row">
-				
+
 				<?php if ( current_user_can( 'manage_options' ) ) : ?>
 					<div class="col-12">
-						
+
 						<div class="mb-4">
-													
+
 							<?php
 							if ( isset( $_GET['page'] ) && ( 'cfm-hosting-publish-episode' != sanitize_text_field( wp_unslash( $_GET['page'] ) ) ) ) :
 
@@ -32,20 +32,20 @@
 								?>
 
 								<button type="button" name="CFMPickShows" class="btn btn-secondary btn-sm">Add/Remove Shows</button>
-							
+
 							<?php endif; ?>
 
 						</div>
 
 					</div>
 				<?php endif; ?>
-			
+
 				<?php
 
 				if ( ! empty( $shows ) ) {
 
 					foreach ( $shows as $show ) {
-						
+
 						if ( current_user_can( 'manage_options' ) || ( ! current_user_can( 'manage_options' ) && ! empty( $user_shows ) && in_array( $show['id'], $user_shows ) ) ) {
 						?>
 
@@ -59,7 +59,7 @@
 										<strong>Last Sync:</strong> <?php echo esc_html( gmdate( 'Y-m-d h:ia', strtotime( $show['last_synchronised'] ) ) ); ?>
 									</div>
 									<div class="row mt-2">
-										<div class="col-lg-6">
+										<div class="col-lg-6 mb-2 mb-lg-0">
 											<?php
 											wp_dropdown_pages(
 												array(
@@ -76,9 +76,9 @@
 											);
 											?>
 										</div>
-										
-										<div class="col-lg-6">
-											<?php 
+
+										<div class="col-lg-6 mb-2 mb-lg-0">
+											<?php
 											$query_users_ids_by_role = [
 												'fields' => ['id'],
 												'role__in' => ['administrator', 'editor', 'author'],
@@ -88,9 +88,9 @@
 												return $user->id;
 											}, $array_of_users );
 											$users_ids_list = implode( ',', $array_of_users_ids );
-											 
-											wp_dropdown_users( 
-												array( 
+
+											wp_dropdown_users(
+												array(
 													'name' => 'author_for_show',
 													'id'   => 'author_' . $show['id'],
 													'show'   => 'display_name_with_login',
@@ -102,18 +102,18 @@
 														$show['id'],
 														'author'
 													),
-												) 
+												)
 											);
 											?>
 										</div>
 									</div>
-									
+
 									<div class="mt-2">
-										<?php 
+										<?php
 										// always '1' if not exists/empty or checked.
-										$display_episodes = cfm_get_show_info( $show['id'], 'display_episodes' ) == '0' ? '0' : '1'; 
+										$display_episodes = cfm_get_show_info( $show['id'], 'display_episodes' ) == '0' ? '0' : '1';
 										?>
-										
+
 										<label><input type="checkbox" name="display_episodes" id="<?php echo 'display_' . esc_attr( $show['id'] ); ?>" value="1" <?php checked( $display_episodes, '1' ); ?>> Display episodes on the selected page?</label>
 									</div>
 
@@ -122,7 +122,7 @@
 									<a target="_blank" href="https://my.captivate.fm/dashboard/shows/<?php echo esc_attr( $show['id'] ); ?>" class="btn btn-sm btn-secondary float-left mr-1">Show Settings</a>
 
 									<a href="<?php echo esc_url( admin_url( 'admin.php?page=cfm-hosting-publish-episode&show_id=' . $show['id'] ) ); ?>" class="btn btn-sm btn-primary float-right ml-1">Publish Episode</a>
-									
+
 									<div class="clear"></div>
 
 								</div>
@@ -132,28 +132,28 @@
 
 						<?php } ?>
 					<?php } ?>
-					
+
 				<?php } else { ?>
 
 					<div class="col-12">
-						
+
 						<div class="alert alert-warning">
 							No shows synchronized to this website, yet.
 						</div>
-						
-					</div>
-						
 
-				<?php } ?>	
+					</div>
+
+
+				<?php } ?>
 
 			</div>
 
 		</div>
 
-		<?php require CFMH . 'inc/templates/footer.php'; ?>
+		<?php require CFMH . 'inc/templates/template-parts/footer.php'; ?>
 
 	</div><!--/ .cfm-content-wrap -->
-	
+
 </div><!--/ .wrap -->
 
 <!-- Modal -->

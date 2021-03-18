@@ -6,16 +6,16 @@
 ?>
 
 <div class="wrap cfmh cfm-hosting-podcast-episodes">
-	
+
 	<div class="container-fluid">
-	
-		<?php require CFMH . 'inc/templates/header.php'; ?>
-		
+
+		<?php require CFMH . 'inc/templates/template-parts/header.php'; ?>
+
 		<div class="cfm-content-wrap mt-3">
-		
+
 			<div class="row">
 				<div class="col-12 collapse-all">
-				
+
 					<div class="cfm-table cfm-data-table filter-enabled">
 						<table id="cfm-datatable-episodes" class="table">
 							<thead>
@@ -32,7 +32,7 @@
 									<?php endif; ?>
 								</tr>
 							</thead>
-							
+
 							<tbody>
 								<?php
 								$show_id = cfm_get_show_id();
@@ -52,7 +52,7 @@
 								$episodes = new WP_Query( $args );
 
 								if ( $episodes->have_posts() ) {
-									
+
 									while ( $episodes->have_posts() ) {
 
 										$episodes->the_post();
@@ -65,7 +65,7 @@
 												<?php
 												$cfm_episode_itunes_type = get_post_meta( $pid, 'cfm_episode_itunes_type', true );
 												$cfm_episode_itunes_number = get_post_meta( $pid, 'cfm_episode_itunes_number', true );
-												
+
 												if ( 'trailer' == $cfm_episode_itunes_type || 'bonus' == $cfm_episode_itunes_type ) {
 													echo '<span class="text-capitalize">' . esc_html( $cfm_episode_itunes_type ) . '</span>';
 												} else {
@@ -96,9 +96,9 @@
 													</span>
 												</p>
 											</td>
-											
+
 											<td class="cfm-td-date" data-sort="<?php echo esc_attr( get_the_date( 'Y-m-d-H:i:s', $pid ) ); ?>"><?php echo esc_html( get_the_date( 'jS F Y', $pid ) ); ?></td>
-											
+
 											<td class="cfm-td-status <?php echo esc_attr( 'cfm-td-status-' . $post_status ); ?>">
 												<?php
 												if ( 'future' == $post_status ) {
@@ -110,17 +110,17 @@
 												}
 												?>
 											</td>
-											
+
 											<td class="cfm-td-btn cfm-td-share"><a class="btn btn-secondary" href="#" data-toggle="modal" data-target="#modal-ep-<?php echo esc_attr( $pid ); ?>"><i class="fal fa-share-alt"></i></a></td>
-											
+
 											<td class="cfm-td-btn cfm-td-edit"><a class="btn btn-light" href="<?php echo esc_url(admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . $show_id . '&eid=' . $pid ) ); ?>"><i class="fal fa-edit"></i><span> Edit</span></a></td>
-											
+
 											<td class="cfm-td-btn cfm-td-view"><a class="btn btn-light" href="<?php echo esc_url( get_permalink() ); ?>" target="_blank"><i class="far fa-eye"></i><span> View</span></a></td>
-											
+
 											<?php if ( current_user_can( 'delete_others_posts' ) ) : ?>
 												<td class="cfm-td-btn cfm-td-delete"><a class="btn btn-outline-danger cfm-trash-episode" data-nonce="<?php echo esc_attr( $nonce ); ?>" data-post-id="<?php echo esc_attr( $pid ); ?>" href="#"><i class="fal fa-trash-alt"></i></a></td>
 											<?php endif; ?>
-											
+
 											<!-- Share modal -->
 											<div class="modal fade" id="modal-ep-<?php echo esc_attr( $pid ); ?>" tabindex="-1" role="dialog" aria-hidden="true">
 												<div class="modal-dialog modal-lg" role="document">
@@ -131,9 +131,9 @@
 															<span aria-hidden="true">&times;</span>
 														</button>
 														</div>
-														
+
 														<div class="modal-body">
-															<div class="row mt-4">
+															<div class="row mt-4 align-items-end">
 																<div class="col-sm-8"><h6>Paste this link into your social posts</h6></div>
 																<div class="col-sm-4 text-right">
 																	<a class="clipboard cb-tooltip btn btn-outline-success btn-table mb-2" data-clipboard-target="#clipboard-ep-link-<?php echo esc_attr( $pid ); ?>" title="Player URL copied"><span>Copy</span></a>
@@ -146,8 +146,8 @@
 																	</div>
 																</div>
 															</div>
-															
-															<div class="row mt-4">
+
+															<div class="row mt-4 align-items-end">
 																<div class="col-sm-8"><h6>Embed on another website</h6></div>
 																<div class="col-sm-4 text-right">
 																	<a class="clipboard cb-tooltip btn btn-outline-success btn-table mb-2" data-clipboard-target="#clipboard-ep-embed-<?php echo esc_attr( $pid ); ?>" title="Website embed code copied"><span>Copy</span></a>
@@ -160,8 +160,8 @@
 																	</div>
 																</div>
 															</div>
-															
-															<div class="row mt-4">
+
+															<div class="row mt-4 align-items-end">
 																<div class="col-sm-8"><h6>Direct audio file URL</h6></div>
 																<div class="col-sm-4 text-right">
 																	<a class="clipboard cb-tooltip btn btn-outline-success btn-table mb-2" data-clipboard-target="#clipboard-ep-audio-<?php echo esc_attr( $pid ); ?>" title="Audio file URL copied"><span>Copy</span></a>
@@ -175,7 +175,7 @@
 																</div>
 															</div>
 														</div>
-														
+
 														<div class="modal-footer">
 															<button type="button" class="btn btn-warning" data-dismiss="modal">Close</button>
 														</div>
@@ -197,14 +197,14 @@
 							</tbody>
 						</table>
 					</div>
-				
+
 				</div>
 			</div>
 
-		<?php require CFMH . 'inc/templates/footer.php'; ?>
-		
+		<?php require CFMH . 'inc/templates/template-parts/footer.php'; ?>
+
 		</div><!--/ .cfm-content-wrap -->
-		
+
 	</div><!--/ .container-fluid -->
-	
+
 </div><!--/ .wrap -->

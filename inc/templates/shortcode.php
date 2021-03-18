@@ -6,7 +6,7 @@
 
 <div class="wrap cfmh cfm-hosting-shortcode">
 
-	<?php require CFMH . 'inc/templates/header.php'; ?>
+	<?php require CFMH . 'inc/templates/template-parts/header.php'; ?>
 	
 	<?php $shows = cfm_get_shows(); $user_shows = get_user_meta( get_current_user_id(), 'cfm_user_shows', true ); ?>
 	
@@ -188,7 +188,7 @@
 
 		</div>
 
-		<?php require CFMH . 'inc/templates/footer.php'; ?>
+		<?php require CFMH . 'inc/templates/template-parts/footer.php'; ?>
 
 	</div><!--/ .cfm-content-wrap -->
 	

@@ -2,6 +2,19 @@ jQuery( document ).ready(
 	function($) {
 
 		/**
+		 * Current screens
+		 */
+		var publish_episode_screens = ['toplevel_page_cfm-hosting-publish-episode', 'admin_page_cfm-hosting-publish-episode', 'captivate-sync_page_cfm-hosting-publish-episode'],
+			edit_episode_screens = ['toplevel_page_cfm-hosting-edit-episode', 'admin_page_cfm-hosting-edit-episode', 'captivate-sync_page_cfm-hosting-edit-episode'];
+
+		/**
+		 * Save form data locally - on keyup and every 6 hours
+		 */
+		if( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, publish_episode_screens) !== -1) {
+			$('#cfm-form-publish-episode').cfmLocalStorage({exclude_name: ['_sec','_wp_http_referer'], interval: 43200000});
+		}
+
+		/**
 		 * Audio uploader
 		 */
 		var show_id    = $( 'input[name=show_id]' ).val(),
@@ -18,6 +31,7 @@ jQuery( document ).ready(
 			parallelUploads: 1,
 			maxFiles: 1,
 			maxFilesize: 300,
+			timeout: 500000,
 			url: cfm_script.cfm_url + '/shows/' + show_id + '/media',
 			acceptedFiles: '.mp3',
 			addRemoveLinks: false,
@@ -41,14 +55,14 @@ jQuery( document ).ready(
 
 					podcastDropzone.files.push( mockFile );
 				}
-				
+
 				podcastDropzone.on(
 					'addedfile',
 					function(file) {
 
 						var fileSize 	= file.size,
 							filesCount  = podcastDropzone.files.length;
-							
+
 						if ( fileSize > 314572800 ) { // 300MB
 							alert( "Max file size exceeded (300MB)." );
 						}
@@ -125,6 +139,7 @@ jQuery( document ).ready(
 						media_size.val( media.media_size );
 						media_duration.val( media.media_duration );
 						media_type.val( media.media_type );
+						$( 'input[name=media_id]' ).trigger( 'change' );
 
 						$( '#cfm-episode-upload-preloader .cfm-episode-upload-message' ).html( ' <p><span class="text-success"><i class="fas fa-check"></i></span> Successfully uploaded media file <strong>' + filename + '</strong> to this episode</p>' );
 						$( '#cfm-episode-upload-preloader .cfm-episode-upload-progress' ).fadeOut();
@@ -133,18 +148,18 @@ jQuery( document ).ready(
 
 						// show uploaded audio.
 						$( '.cfm-field.cfm-episode-audio' ).show();
-						$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).text( filename );
+						$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).append( filename );
 						$( '#audio-player source' ).prop( 'src', file_url );
 						player.load();
 
 						// show replace audio option.
 						$( '.cfm-field.cfm-episode-audio-replace' ).show();
 						$( '#audio-replace' ).prop( 'checked', false );
-						
+
 						// remove upload error if any
 						$( '#upload-audio' ).removeClass( 'cfm-field-error' );
 						$( '#upload-audio-error' ).remove();
-						
+
 						// move uploader to episode details.
 						$( '#cfm-episode-uploader' ).appendTo( '#cfm-episode-details .cfm-episode-audio-upload' );
 
@@ -163,14 +178,14 @@ jQuery( document ).ready(
 						// show the inline uploader.
 						$( '#cfm-episode-uploader' ).show();
 						$( '.cfm-field.cfm-episode-audio-upload' ).show();
-						
+
 						podcastDropzone.removeAllFiles( true );
 					}
 				);
 
 			}
 		};
-		
+
 		$( '#upload-skip' ).click(
 			function () {
 				$( '#cfm-episode-uploader' ).fadeOut(
@@ -213,11 +228,9 @@ jQuery( document ).ready(
 			'#audio-replace',
 			function(e) {
 				if ( this.checked ) {
-					$( '#cfm-episode-uploader' ).show();
-					$( '.cfm-field.cfm-episode-audio-upload' ).show();
+					$( '#upload-audio' ).show();
 				} else {
-					$( '#cfm-episode-uploader' ).hide();
-					$( '.cfm-field.cfm-episode-audio-upload' ).hide();
+					$( '#upload-audio' ).hide();
 				}
 
 				// reset uploader.
@@ -226,14 +239,14 @@ jQuery( document ).ready(
 		);
 
 		/**
-		 * Display a different episode title on your website?
+		 * Display a different episode title on Apple Podcasts?
 		 */
 		$( '#post_title_check' ).change(
 			function(){
 				if ($( '#post_title_check:checked' ).length == $( '#post_title_check' ).length) {
-					$( '.cfm-field.cfm-website-episode-title' ).fadeIn( 200 );
+					$( '.cfm-field.cfm-itunes-episode-title' ).fadeIn( 200 );
 				} else {
-					$( '.cfm-field.cfm-website-episode-title' ).fadeOut( 200 );
+					$( '.cfm-field.cfm-itunes-episode-title' ).fadeOut( 200 );
 				}
 			}
 		);
@@ -247,19 +260,6 @@ jQuery( document ).ready(
 					$( '.cfm-field.cfm-itunes-summary' ).fadeIn( 200 );
 				} else {
 					$( '.cfm-field.cfm-itunes-summary' ).fadeOut( 200 );
-				}
-			}
-		);
-
-		/**
-		 * Would you like to use a longer show notes?
-		 */
-		$( '#long_description_check' ).change(
-			function(){
-				if ($( '#long_description_check:checked' ).length == $( '#long_description_check' ).length) {
-					$( '.cfm-field.cfm-long-description' ).fadeIn( 200 );
-				} else {
-					$( '.cfm-field.cfm-long-description' ).fadeOut( 200 );
 				}
 			}
 		);
@@ -389,7 +389,7 @@ jQuery( document ).ready(
 				$( '#publish_time' ).val( val );
 			}
 		);
-		
+
 		/**
 		 * Artwork image uploader
 		 */
@@ -418,7 +418,7 @@ jQuery( document ).ready(
 				image_frame.on(
 					'select',
 					function() {
-						
+
 						var selection  = image_frame.state().get( 'selection' );
 						var artwork_id = 0;
 
@@ -431,24 +431,26 @@ jQuery( document ).ready(
 						}
 
 						if ( artwork_id != 0) {
-						
+
 							var media_attachment = image_frame.state().get('selection').first().toJSON();
-							
+
 							if ( media_attachment.url ) {
-								
+
 								$( '#episode-artwork' ).val( media_attachment.url );
 								$( '#episode-artwork-id' ).val( artwork_id );
 								$( '#artwork-preview' ).attr( 'src', media_attachment.url ).hide().fadeIn( 650 );
-								
+
 								$( '#episode-artwork-width' ).val( media_attachment.width );
 								$( '#episode-artwork-height' ).val( media_attachment.height );
 								$( '#episode-artwork-type' ).val( media_attachment.mime );
+
+								$( '#episode-artwork' ).trigger( 'change' );
 							}
 						}
 
 					}
 				);
-				
+
 				image_frame.on(
 					'open',
 					function() {
@@ -513,24 +515,31 @@ jQuery( document ).ready(
 						}
 
 						if ( gallery_id != 0) {
-							
+
 							var media_attachment = image_frame.state().get('selection').first().toJSON();
 
 							if ( media_attachment.url ) {
 
-								$( '#featured-image' ).val( gallery_id );
+								$( '#featured_image' ).val( gallery_id );
 								$( '#featured-image-preview' ).addClass( 'active' );
 								$( '#featured-image-preview' ).attr( 'src', media_attachment.url ).hide().fadeIn( 650 );
 								$( '#featured-image-upload' ).val( 'Remove featured image' );
 								$( '#featured-image-upload' ).prop( 'id', 'featured-image-remove' );
-							
+
+								$( '#featured_image' ).trigger( 'change' );
+
+								// LOCALSTORAGE - save featured image data.
+								if( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, publish_episode_screens) !== -1) {
+									localStorage.setItem(cfmsync.CFMH_SHOWID + '_featured_image_url_local', media_attachment.url);
+								}
+
 							}
 						}
-						
+
 
 					}
 				);
-				
+
 				image_frame.open();
 			}
 		);
@@ -539,14 +548,21 @@ jQuery( document ).ready(
 			'click',
 			'#featured-image-remove',
 			function(e) {
-				$( '#featured-image' ).val( '0' );
+				$( '#featured_image' ).val( '0' );
 				$( '#featured-image-preview' ).fadeOut();
 				$( '#featured-image-remove' ).val( 'Set featured image' );
 				$( '#featured-image-remove' ).prop( 'id', 'featured-image-upload' );
+
+				$( '#featured_image' ).trigger( 'change' );
+
+				// LOCALSTORAGE - remove featured image data.
+				localStorage.removeItem(cfmsync.CFMH_SHOWID + '_featured_image_url_local');
 			}
 		);
 
-		// change content editor
+		/**
+		 * Change content editor
+		 */
 		$( document ).on(
 			'click',
 			'#enable_wordpress_editor',
@@ -561,7 +577,9 @@ jQuery( document ).ready(
 			}
 		);
 
-		// submit validation.
+		/**
+		 * Submit validation
+		 */
 		var clicked_button = null;
 		$( document ).on(
 			'submit',
@@ -601,7 +619,7 @@ jQuery( document ).ready(
 					}
 					errors += 1;
 				}
-				
+
 				var artwork_id = $( '#episode-artwork-id' ).val(),
 					artwork_width = $( '#episode-artwork-width' ).val(),
 					artwork_height = $( '#episode-artwork-height' ).val(),
@@ -612,13 +630,13 @@ jQuery( document ).ready(
 					}
 					errors += 1;
 				}
-				
+
 				if ( errors > 0 ) {
-				
+
 					$('html, body').animate({
 						scrollTop: $("#cfm-episode-details").offset().top
 					}, 1000);
-					
+
 					return false;
 				}
 			}
@@ -644,7 +662,7 @@ jQuery( document ).ready(
 			    clicked_button = 'episode_publish';
 			}
 		);
-		
+
 		$( document ).on(
 			'keyup',
 			'#post_title',
@@ -673,7 +691,9 @@ jQuery( document ).ready(
 			}
 		);
 
-		// generate slug.
+		/**
+		 * Generate slug
+		 */
 		$( document ).on(
 			'focus',
 			'#post_title.post-title-empty',
@@ -685,9 +705,9 @@ jQuery( document ).ready(
 
 							$( '#post_name' ).val( post_name );
 							$( '#new_post_name' ).val( post_name );
-							
+
 							if ( $(this).val() != '' ) {
-							
+
 								$(this).removeClass( 'post-title-empty' );
 							}
 						}
@@ -696,7 +716,9 @@ jQuery( document ).ready(
 			}
 		);
 
-		// edit slug.
+		/**
+		 * Edit slug
+		 */
 		$( document ).on(
 			'click',
 			'#cfm-edit-slug',
@@ -735,7 +757,9 @@ jQuery( document ).ready(
 			.replace( /[^\w-]+/g,'' );
 		}
 
-		// add category.
+		/**
+		 * Add category
+		 */
 		$( document ).on(
 			'click',
 			'#add_website_category',
@@ -784,7 +808,9 @@ jQuery( document ).ready(
 			}
 		);
 
-		// add tags.
+		/**
+		 * Add tags
+		 */
 		$( document ).on(
 			'click',
 			'#add_website_tags',
@@ -797,32 +823,32 @@ jQuery( document ).ready(
 					tags_input = [],
 					tags_input_lower = [],
 					tags_existing = [];
-				
+
 				for (i=0;i<tags_array.length;i++){
 					tags_input_lower.push($.trim(tags_array[i].toLowerCase()));
 				}
-				
+
 				$('.cfm-website-tags-wrap ul li label').each( function() {
 					var tags_check = $.trim($(this).text().toLowerCase());
-					
+
 					// check mark existing tags
 					if($.inArray(tags_check, tags_input_lower) !== -1) {
 						$(this).find('input[type="checkbox"]').prop('checked', true);
 					}
-					
+
 					tags_existing.push(tags_check);
 				});
-				
+
 				// get new tags
 				for (i=0;i<tags_array.length;i++){
 					var new_tags_lower = $.trim(tags_array[i].toLowerCase());
-					
+
 					if($.inArray(new_tags_lower, tags_existing) == -1) {
 						tags_input.push($.trim(tags_array[i]));
 					}
-				
+
 				}
-				
+
 				if ( tags_input.length !== 0 ) {
 
 					$.ajax(
@@ -849,11 +875,299 @@ jQuery( document ).ready(
 				else {
 					$( '#website_tags' ).val( "" );
 				}
-				
+
 				e.preventDefault();
 
 			}
 		);
+
+		/**
+		 * Transcript defaults
+		 */
+		var transcript_add_default = '<a id="transcript-add" data-toggle="modal" data-target="#transcript-modal" data-backdrop="static" data-keyboard="false" href="#">Add a transcript to this episode </a>',
+			transcript_upload_default = '<div class="transcript-text">Have a transcript file? Upload it directly... </div><a id="upload-transcript" href="javascript: void(0);"><i class="fal fa-cloud-upload" aria-hidden="true"></i> Upload File</a>';
+
+		/**
+		 * Transcript upload
+		 */
+		$( document ).on(
+			'click',
+			'#upload-transcript',
+			function(e) {
+				$('#transcriptFile').focus().trigger('click');
+			}
+		);
+
+		/**
+		 * Transcript update
+		 */
+		$( document ).on(
+			'click',
+			'#update-transcript',
+			function(e) {
+				var	transcript_file = $('#transcriptFile'),
+					transcript_text = $('#transcriptText').val();
+
+				if (transcript_file.get(0).files.length === 0) {
+					if ('' != transcript_text) {
+						var transcript_text_new = '<strong>' + cfm_truncate(transcript_text, 20) + '</strong> <a id="cfm-transcript-edit" class="float-right" data-toggle="modal" data-target="#transcript-modal" data-backdrop="static" data-keyboard="false" href="#">Edit</a><div class="mt-2"><a id="transcript-remove" class="transcript-remove text-danger" href="javascript: void(0);"><i class="fal fa-trash-alt"></i> Remove</a></div>';
+					}
+					else {
+						var transcript_text_new = transcript_add_default;
+					}
+
+					$('#transcript_current').val(transcript_text);
+					$('#transcript_type').val('text');
+				}
+				else {
+					var filename = transcript_file.val().replace(/C:\\fakepath\\/i, '');
+
+					var transcript_text_new = '<strong>' + filename + '</strong> <a id="cfm-transcript-edit" class="float-right" data-toggle="modal" data-target="#transcript-modal" data-backdrop="static" data-keyboard="false" href="#">Replace</a><div class="mt-2"><a id="transcript-remove" class="transcript-remove text-danger" href="javascript: void(0);"><i class="fal fa-trash-alt"></i> Remove</a></div>';
+
+					$('#transcript_current').val(filename);
+					$('#transcript_type').val('file');
+				}
+
+				$('#transcript_updated').val('1');
+
+				$('.cfm-episode-transcription .cmf-transcript-wrap').html(transcript_text_new);
+				$("#transcript-modal").modal('hide');
+			}
+		);
+
+		/**
+		 * Transcript cancel
+		 */
+		$( document ).on(
+			'click',
+			'#cancel-transcript',
+			function(e) {
+				var transcript_current = $('#transcript_current').val(),
+					transcript_type = $('#transcript_type').val();
+
+				if ('file' == transcript_type) {
+					$('#transcriptText').val('');
+					$('.transcript-upload-box').html('<div class="transcript-text">File uploaded: <strong>' + transcript_current + '</strong></div><a id="remove-transcript-file" class="text-danger" href="javascript: void(0);"><i class="fal fa-trash-alt"></i> Remove</a>');
+					$('#transcriptText').prop('disabled', true);
+					$('.transcript-upload-box').removeClass('disabled');
+				}
+				else {
+					$('#transcriptText').val(transcript_current);
+					$('.transcript-upload-box').html(transcript_upload_default);
+					$('.transcript-upload-box').addClass('disabled');
+					$('#transcriptText').prop('disabled', false);
+				}
+			}
+		);
+
+		/**
+		 * Transcript remove
+		 */
+		$( document ).on(
+			'click',
+			'#transcript-remove',
+			function(e) {
+				$('#transcriptText').val('');
+				$('#transcriptFile').val('');
+				$('#transcript_current').val('');
+				$('#transcript_updated').val('1');
+				$('#transcriptText').prop('disabled', false);
+				$('.transcript-upload-box').removeClass('disabled');
+
+				$('.cfm-episode-transcription .cmf-transcript-wrap').html(transcript_add_default);
+				$('.transcript-upload-box').html(transcript_upload_default);
+			}
+		);
+
+		/**
+		 * Enable/disable upload/text
+		 */
+		$( document ).on(
+			'change keyup',
+			'#transcriptText',
+			function(e) {
+				if ($(this).val() != '') {
+					$('.transcript-upload-box').addClass('disabled');
+				}
+				else {
+					$('.transcript-upload-box').removeClass('disabled');
+				}
+			}
+		);
+		$( document ).on(
+			'change',
+			'#transcriptFile',
+			function(e) {
+				if ($(this).get(0).files.length === 0) {
+					$('#transcriptText').prop('disabled', false);
+
+					$('.transcript-upload-box').html(transcript_upload_default);
+				}
+				else {
+					var filename = $(this).val().replace(/C:\\fakepath\\/i, '');
+
+					$('#transcriptText').prop('disabled', true);
+
+					$('.transcript-upload-box').html('<div class="transcript-text">File uploaded: <strong>' + filename + '</strong></div><a id="remove-transcript-file" class="text-danger" href="javascript: void(0);"><i class="fal fa-trash-alt"></i> Remove</a>');
+				}
+			}
+		);
+
+		/**
+		 * Transcript file remove
+		 */
+		$( document ).on(
+			'click',
+			'#remove-transcript-file',
+			function(e) {
+				$('#transcriptFile').val('');
+				$('#transcriptFile').trigger('change');
+			}
+		);
+
+		/**
+		 * LOCALSTORAGE - save shownotes wordpress editor
+		 */
+		if( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, publish_episode_screens) !== -1) {
+			setInterval(function () {
+				const enable_wordpress_editor_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'enable_wordpress_editor');
+				if ( 'on' == enable_wordpress_editor_local ) {
+					tinymce.triggerSave();
+		            var content_html =  '';
+
+		            if($('#wp-post_content_wp-wrap').hasClass('html-active')){ // We are in text mode
+						content_html =  $("#post_content_wp").val();
+					} else { // We are in tinyMCE mode
+					    var activeEditor = tinymce.get('post_content_wp');
+					    if(activeEditor!==null){ // Make sure we're not calling setContent on null
+
+					   	content_html =  activeEditor.getContent();
+					    }
+					}
+
+					localStorage.setItem(cfmsync.CFMH_SHOWID + '_post_content_wp_local', content_html);
+		        }
+	        }, 5*1000);
+		}
+
+		/**
+		 * LOCALSTORAGE - populate fields
+		 */
+		$(window).load(function() {
+
+		    if( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, publish_episode_screens) !== -1) {
+
+		     	// show episode details.
+				const post_title_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'post_title');
+				const shownotes_local_html = localStorage.getItem(cfmsync.CFMH_SHOWID + '_shownotes_local_html');
+				const enable_wordpress_editor_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'enable_wordpress_editor');
+				const post_content_wp_local = localStorage.getItem(cfmsync.CFMH_SHOWID + '_post_content_wp_local');
+				const media_url_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'media_url');
+
+				if ( ( '' != post_title_local && undefined !== post_title_local && null !== post_title_local ) || ( null !== shownotes_local_html && '' != shownotes_local_html && '<p><br></p>' != shownotes_local_html ) || ( 'on' == enable_wordpress_editor_local && ( '' != post_content_wp_local && undefined !== post_content_wp_local && null !== post_content_wp_local ) ) || ( '' != media_url_local && undefined !== media_url_local && null !== media_url_local ) ) {
+					$( '#upload-skip' ).trigger('click');
+				}
+
+				// populate post_content_wp.
+				if ( 'on' == enable_wordpress_editor_local ) {
+					$( '#enable_wordpress_editor' ).trigger('click');
+				}
+
+				if ( 'on' == enable_wordpress_editor_local && ( '' != post_content_wp_local && undefined !== post_content_wp_local && null !== post_content_wp_local ) ) {
+
+					if($('#wp-post_content_wp-wrap').hasClass('html-active')){ // We are in text mode
+					   $('#post_content_wp').val(post_content_wp_local);
+					} else { // We are in tinyMCE mode
+					    var activeEditor = tinymce.get('post_content_wp');
+					    if(activeEditor!==null){ // Make sure we're not calling setContent on null
+					        activeEditor.setContent(post_content_wp_local);
+					    }
+					}
+				}
+
+				// show audio.
+				if ( '' != media_url_local && undefined !== media_url_local && null !== media_url_local ) {
+
+					var filename = media_url_local.split('/').pop().split('#')[0].split('?')[0];
+
+					$( '#upload-audio' ).hide();
+					$( '.cfm-field.cfm-episode-audio-upload' ).hide();
+					$( '.cfm-field.cfm-episode-audio' ).show();
+					$( '.cfm-field.cfm-episode-audio-replace' ).show();
+					$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).append(filename);
+					$( '#cfm-episode-details .cfm-submit button[name=episode_publish]' ).prop( 'disabled', false );
+				}
+
+				// populate artwork.
+				const artwork_url_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'episode_artwork');
+				if ( '' != artwork_url_local && undefined !== artwork_url_local && null !== artwork_url_local ) {
+					$( '#artwork-preview' ).attr( 'src', artwork_url_local );
+				}
+
+				// populate featured image.
+				const featured_image_url_local = localStorage.getItem(cfmsync.CFMH_SHOWID + '_featured_image_url_local');
+				if ( '' != featured_image_url_local && undefined !== featured_image_url_local && null !== featured_image_url_local ) {
+					$( '#featured-image-preview' ).addClass( 'active' );
+					$( '#featured-image-preview' ).attr( 'src', featured_image_url_local );
+					$( '#featured-image-upload' ).val( 'Remove featured image' );
+					$( '#featured-image-upload' ).prop( 'id', 'featured-image-remove' );
+				}
+
+				// show apple podcasts title if checked.
+				const itunes_title_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'itunesTitle');
+				if ( null === itunes_title_local || '' == itunes_title_local ) {
+					$('#post_title_check').prop('checked', false);
+				}
+				else {
+					$('#post_title_check').prop('checked', true);
+					$('#cfm-episode-details .cfm-itunes-episode-title').fadeIn();
+				}
+
+				// show itunes summary if checked.
+				const itunes_summary_local = $(document).cfmGetLocalStorage('cfm-form-publish-episode', 'itunesSummary');
+				if ( null === itunes_summary_local || '' == itunes_summary_local ) {
+					$('#itunes_summary_check').prop('checked', false);
+				}
+				else {
+					$('#itunes_summary_check').prop('checked', true);
+					$('#cfm-episode-details .cfm-itunes-summary').fadeIn();
+				}
+
+				// cleat tags and categories input.
+				$('#category_parent').val('-1');
+				$('#website_category').val('');
+				$('#website_tags').val('');
+
+			}
+
+			if( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, edit_episode_screens) !== -1 ) {
+
+				var form_id = 'cfm-form-publish-episode',
+					submit_action = cfm_get_url_vars()["action"],
+					response = cfm_get_url_vars()["response"],
+					eid = cfm_get_url_vars()["eid"];
+
+				// LOCALSTORAGE - clear all
+				if ('published' == submit_action && '2' == response) {
+					// local-storage.js
+					var key = cfmsync.CFMH_SHOWID + '_cfm-form-publish-episode_save_storage';
+					localStorage.removeItem(key);
+
+					// custom.
+					localStorage.removeItem(cfmsync.CFMH_SHOWID + '_featured_image_url_local');
+					localStorage.removeItem(cfmsync.CFMH_SHOWID + '_post_content_wp_local');
+					localStorage.removeItem(cfmsync.CFMH_SHOWID + '_shownotes_local');
+					localStorage.removeItem(cfmsync.CFMH_SHOWID + '_shownotes_local_html');
+
+					// Update URL to remove response and action params
+					var new_url = cfmsync.CFMH_ADMINURL + 'admin.php?page=cfm-hosting-edit-episode&show_id=' + cfmsync.CFMH_SHOWID + '&eid=' + eid;
+					setTimeout( function() {
+						window.history.pushState(null, null, new_url );
+					}, 2000 );
+				}
+			}
+
+		});
 
 	}
 );

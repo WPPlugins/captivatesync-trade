@@ -28,28 +28,40 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 			$current_screen = get_current_screen();
 
-			$allowed_screens = array(
+			$all_screens = array(
 				'toplevel_page_cfm-hosting-podcasts',
+				'admin_page_cfm-hosting-podcasts',
 				'captivate-sync_page_cfm-hosting-podcasts',
+
 				'toplevel_page_cfm-hosting-publish-episode',
-				'captivate-sync_page_cfm-hosting-publish-episode',
 				'admin_page_cfm-hosting-publish-episode',
-				'captivate-sync_page_cfm-hosting-edit-episode',
+				'captivate-sync_page_cfm-hosting-publish-episode',
+
+				'toplevel_page_cfm-hosting-edit-episode',
 				'admin_page_cfm-hosting-edit-episode',
-				'captivate-sync_page_cfm-hosting-shortcode',
+				'captivate-sync_page_cfm-hosting-edit-episode',
+
+				'toplevel_page_cfm-hosting-shortcode',
 				'admin_page_page_cfm-hosting-shortcode',
-				'captivate-sync_page_cfm-hosting-podcast-episodes',
+				'captivate-sync_page_cfm-hosting-shortcode',
+
+				'toplevel_page_cfm-hosting-podcast-episodes',
 				'admin_page_cfm-hosting-podcast-episodes',
-				'captivate-sync_page_cfm-hosting-credentials',
+				'captivate-sync_page_cfm-hosting-podcast-episodes',
+
+				'toplevel_page_cfm-hosting-credentials',
 				'admin_page_cfm-hosting-credentials',
-				'captivate-sync_page_cfm-hosting-migration',
+				'captivate-sync_page_cfm-hosting-credentials',
+
+				'toplevel_page_cfm-hosting-migration',
 				'admin_page_cfm-hosting-migration',
+				'captivate-sync_page_cfm-hosting-migration',
 			);
 
-			if ( in_array( $current_screen->id, $allowed_screens ) || ( 0 === strpos( $current_screen->id, 'captivate-sync_page_cfm-hosting-podcast-episodes_' ) ) ) :
+			if ( in_array( $current_screen->id, $all_screens ) || ( 0 === strpos( $current_screen->id, 'captivate-sync_page_cfm-hosting-podcast-episodes_' ) ) ) :
 
 				// enqueue core - dropzonejs temporary fix for WP version 5.6 or higher
-				if ( get_bloginfo( 'version' ) > '5.5.3' && in_array( $current_screen->id, array( 'toplevel_page_cfm-hosting-publish-episode', 'captivate-sync_page_cfm-hosting-publish-episode', 'admin_page_cfm-hosting-publish-episode', 'captivate-sync_page_cfm-hosting-edit-episode', 'admin_page_cfm-hosting-edit-episode' ) ) ) {
+				if ( get_bloginfo( 'version' ) > '5.5.3' && in_array( $current_screen->id, array( 'toplevel_page_cfm-hosting-publish-episode', 'captivate-sync_page_cfm-hosting-publish-episode', 'admin_page_cfm-hosting-publish-episode', 'toplevel_page_cfm-hosting-edit-episode', 'captivate-sync_page_cfm-hosting-edit-episode', 'admin_page_cfm-hosting-edit-episode' ) ) ) {
 					wp_register_script( 'cfmsync-jquery-core', CFMH_URL . 'vendor/jquery-wp.js', array(), '1.12.4' );
 					wp_enqueue_script( 'cfmsync-jquery-core' );
 				}
@@ -68,12 +80,13 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 					'cfmsync',
 					'cfmsync',
 					array(
-						'CFMH'          => CFMH,
-						'CFMH_URL'      => CFMH_URL,
-						'CFMH_ADMINURL' => admin_url(),
-						'CFMH_SHOWID'   => cfm_get_show_id(),
-						'ajaxurl'       => admin_url( 'admin-ajax.php' ),
-						'ajaxnonce'     => wp_create_nonce( '_cfm_nonce' ),
+						'CFMH'          		=> CFMH,
+						'CFMH_URL'      		=> CFMH_URL,
+						'CFMH_ADMINURL' 		=> admin_url(),
+						'CFMH_SHOWID'   		=> cfm_get_show_id(),
+						'CFMH_CURRENT_SCREEN'   => $current_screen->id,
+						'ajaxurl'       		=> admin_url( 'admin-ajax.php' ),
+						'ajaxnonce'     		=> wp_create_nonce( '_cfm_nonce' ),
 					)
 				);
 
@@ -96,14 +109,17 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 			endif;
 
-			$allowed_screens2 = array(
+			$publish_episode_screens = array(
 				'toplevel_page_cfm-hosting-publish-episode',
-				'captivate-sync_page_cfm-hosting-publish-episode',
 				'admin_page_cfm-hosting-publish-episode',
+				'captivate-sync_page_cfm-hosting-publish-episode',
+
+				'toplevel_page_cfm-hosting-edit-episode',
 				'admin_page_cfm-hosting-edit-episode',
+				'captivate-sync_page_cfm-hosting-edit-episode',
 			);
 
-			if ( in_array( $current_screen->id, $allowed_screens2 ) ) :
+			if ( in_array( $current_screen->id, $publish_episode_screens ) ) :
 
 				wp_enqueue_media();
 				wp_enqueue_script( 'quilljs', CFMH_URL . 'vendor/quill/quill.min.js', array(), '1.3.6' );
@@ -115,6 +131,8 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 				wp_enqueue_script( 'dropzone', CFMH_URL . 'vendor/dropzone/dropzone.min.js', array(), CFMH_VERSION );
 				wp_enqueue_style( 'dropzone', CFMH_URL . 'vendor/dropzone/dropzone.min.css' );
+
+				wp_enqueue_script( 'savestorage', CFMH_URL . 'captivate-sync-assets/js/local-storage-min.js', array(), CFMH_VERSION );
 
 				wp_register_script(
 					'cfm_script',
@@ -137,12 +155,8 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 			endif;
 
 			$data_tables = array(
-				'toplevel_page_cfm-hosting-podcasts',
-				'captivate-sync_page_cfm-hosting-podcasts',
-				'toplevel_page_cfm-hosting-publish-episode',
-				'captivate-sync_page_cfm-hosting-publish-episode',
-				'admin_page_cfm-hosting-publish-episode',
-				'admin_page_cfm-hosting-edit-episode',
+				'toplevel_page_cfm-hosting-podcast-episodes',
+				'admin_page_cfm-hosting-podcast-episodes',
 				'captivate-sync_page_cfm-hosting-podcast-episodes',
 			);
 
@@ -155,13 +169,13 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 			endif;
 
-			$generate_shortcode_screen = array(
+			$generate_shortcode_screens = array(
 				'toplevel_page_cfm-hosting-shortcode',
 				'admin_page_cfm-hosting-shortcode',
 				'captivate-sync_page_cfm-hosting-shortcode',
 			);
 
-			if ( in_array( $current_screen->id, $generate_shortcode_screen ) ) :
+			if ( in_array( $current_screen->id, $generate_shortcode_screens ) ) :
 
 				wp_enqueue_script( 'cfmsync-generate-shortcode', CFMH_URL . 'captivate-sync-assets/js/generate-shortcode-min.js', array(), CFMH_VERSION, true );
 
@@ -638,9 +652,6 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				global $wpdb;
 				$table_name = $wpdb->prefix . 'cfm_shows';
 				$delete     = $wpdb->query( "TRUNCATE TABLE $table_name" );
-
-				// delete all episodes.
-				cfm_delete_episodes( $post_type = 'captivate_podcast' );
 
 				$output = 'success';
 

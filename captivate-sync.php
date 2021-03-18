@@ -3,7 +3,7 @@
  Plugin Name:  Captivate Sync&trade;
  Plugin URI:   https://captivate.fm/sync
  Description:  Captivate Sync&trade; is the WordPress podcasting plugin from Captivate.fm. Publish directly from your WordPress site or your Captivate podcast hosting account and stay in-sync wherever you are!
- Version:      2.0.1
+ Version:      2.0.3
  Author:       Captivate Audio Ltd
  Author URI:   https://www.captivate.fm
  **/
@@ -21,7 +21,7 @@ if ( ! defined( 'CFMH_URL' ) ) {
 }
 
 if ( ! defined( 'CFMH_VERSION' ) ) {
-	define( 'CFMH_VERSION', '2.0.1' );
+	define( 'CFMH_VERSION', '2.0.3' );
 }
 
 if ( ! defined( 'CFMH_API_URL' ) ) {
@@ -204,8 +204,14 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			// player api.
 			add_action( 'wp_enqueue_scripts', array( 'CFMH_Hosting_Sync_Front', 'assets' ) );
 
+			// transcription.
+			add_filter( 'the_content', array( 'CFMH_Hosting_Sync_Front', 'content_transcript' ), 11 );
+
+			// add custom field to episodes.
+			add_filter( 'the_content', array( 'CFMH_Hosting_Sync_Front', 'pw_content_filter' ), 11 );
+
 			// auto-timestamp.
-			add_filter( 'the_content', array( 'CFMH_Hosting_Sync_Front', 'content_auto_timestamp' ), 11 );
+			add_filter( 'the_content', array( 'CFMH_Hosting_Sync_Front', 'content_auto_timestamp' ), 12 );
 
 			// shortcode.
 			add_shortcode( 'cfm_captivate_episodes', array( 'CFM_Hosting_Shortcode', 'episodes_list' ) );
@@ -247,6 +253,11 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 				add_action( 'wp_ajax_add-webcategory', array( 'CFMH_Hosting_Publish_Episode', 'add_webcategory' ) );
 				add_action( 'wp_ajax_add-tags', array( 'CFMH_Hosting_Publish_Episode', 'add_tags' ) );
 
+				add_action( 'wp_ajax_manage-snippets', array( 'CFMH_Hosting_Publish_Episode', 'manage_snippets' ) );
+				add_action( 'wp_ajax_edit-snippet', array( 'CFMH_Hosting_Publish_Episode', 'edit_snippet' ) );
+				add_action( 'wp_ajax_delete-snippet', array( 'CFMH_Hosting_Publish_Episode', 'delete_snippet' ) );
+				add_action( 'wp_ajax_ql-load-snippets', array( 'CFMH_Hosting_Publish_Episode', 'ql_load_snippets' ) );
+
 				// sync show.
 				add_action( 'admin_enqueue_scripts', array( 'CFMH_Hosting_Sync', 'assets' ) );
 
@@ -258,15 +269,14 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 				add_action( 'edit_user_profile', array( 'CFMH_Hosting_Dashboard_Admin', 'add_user_podcast_management' ) );
 				add_action( 'edit_user_profile_update', array( 'CFMH_Hosting_Dashboard_Admin', 'update_user_podcast_management' ) );
 
-				// extend timeout.
-				add_filter( 'http_request_timeout', 'CFMH_timeout_extend' );
-
 				// admin footer.
 				add_action( 'admin_footer', array( 'CFMH_Hosting_Dashboard_Admin', 'admin_footer' ) );
 
 				// admin notices.
 				add_action( 'admin_notices', array( 'CFMH_Hosting_Dashboard_Admin', 'plugin_update_notice' ) );
 
+				// extend timeout.
+				add_filter( 'http_request_timeout', 'CFMH_timeout_extend' );
 				function CFMH_timeout_extend( $time ) {
 					// Default timeout is 5.
 					return 500;

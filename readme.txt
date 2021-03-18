@@ -2,8 +2,8 @@
 Contributors: Kieran McKeefery, Mark Asquith, Captivate Audio Ltd
 Tags: podcast, podcasting, podcaster, itunes, captivate, CaptivateFM, powerpress, blubrry, Buzzsprout, Libsyn
 Requires at least: 4.8.0
-Tested up to: 5.6.1
-Stable tag: 2.0.1
+Tested up to: 5.7
+Stable tag: 2.0.3
 
 Captivate Sync™ is a WordPress plugin maintained and developed by Captivate, part of the Rebel Base Media family. With our background in Podcast Websites, WordPress development and podcast hosting, hundreds of independent podcasters trust Captivate Sync™ and Captivate to power their podcast brands everyday.
 
@@ -26,7 +26,10 @@ Captivate Sync™ helps you to publish and manage your Captivate podcasts direct
 
 = Show and episode-level podcast management =
 * Manage multiple podcasts and podcast episodes without leaving WordPress
+* Get all the functionality of the Captivate dashboard within WordPress
 * Publish, schedule, edit and draft podcast episodes
+* Attach episode transcriptions for greater accessibility
+* Use Captivate’s time-saving Snippets tool to insert pre-written bios or calls-to-action into your show notes
 * Automatically insert the fully responsive Captivate podcast player wherever you need it
 * Use custom page mapping to create bespoke website content that reflects your brand, business or network
 * Choose whether to hide or display custom links and set bespoke calls to action
@@ -99,6 +102,15 @@ To install Captivate Sync™ manually, please follow these steps:
 2. List of your episodes that are synced to your website.
 
 == Changelog ==
+
+= 2.0.3 =
+* Released on 18/03/2021
+* Added auto save to local storage for publish episode so they can get back with filled in details intact if the browser crashes, wordpress error, accidentally closed the browser, and other unforeseen disasters
+* Added snippets feature
+* Added transcript feature
+* Remove authentication will no longer delete episodes from site (the episodes will still be re-synced) - this is for users who might need to re-authenticate
+* Embedded player will now show a "Sorry, there's no audio file uploaded to this episode yet." message visible only for logged in users if there's no audio uploaded yet instead of the "This podcast is no longer hosted on Captivate"
+* Bug fix: Upload timeout limit set to 500 seconds
 
 = 2.0.1 =
 * Released on 25/02/2021

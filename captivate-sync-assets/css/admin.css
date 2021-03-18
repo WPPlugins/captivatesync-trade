@@ -4001,6 +4001,26 @@ MODALS
   margin: 0px;
   font-weight: 300; }
 
+.modal-slideout {
+  top: 0; z-index: 99999; }
+.modal-dialog-slideout {
+  margin: 0 0 0 auto;background: #fff; }
+.modal-slideout.fade .modal-dialog.modal-dialog-slideout {
+  -webkit-transform: translate(100%,0)scale(1);transform: translate(100%,0)scale(1); height: 100%; max-width: 800px; }
+.modal-slideout.fade.show .modal-dialog.modal-dialog-slideout {
+  -webkit-transform: translate(0,0);transform: translate(0,0);display: flex;align-items: stretch;-webkit-box-align: stretch; }
+.modal-slideout.fade.show .modal-dialog.modal-dialog-slideout .modal-body {
+  overflow-y: auto;overflow-x: hidden; flex: none; }
+.modal-dialog-slideout .modal-content {
+  border: 0;
+  padding: 15px 25px; }
+.modal-dialog-slideout .modal-header {
+  border: 0; }
+.modal-dialog-slideout .modal-title {
+  font-size: 20px; }
+.modal-dialog-slideout .modal-footer {
+  display: block; flex: none; border: 0; padding: 15px 20px; }
+
 /****************
 SHOW SELECTOR
 ****************/
@@ -4082,6 +4102,9 @@ EPISODE PUBLISH
 #cfm-field-wpeditor,
 #cfm-field-wpeditor-long-description {
   height: 340px !important; }
+
+#cfm-snippet-ql-editor {
+  height: 300px !important; }
 
 .cfm-timepicker .dropdown-menu {
   height: 200px;
@@ -4207,12 +4230,36 @@ EPISODE PUBLISH
   cursor: pointer; }
 
 .cfm-episode-settings-left .cfm-episode-audio p > span {
-  color: #f15a24;
+  color: inherit;
   white-space: nowrap;
   width: 100%;
   overflow: hidden;
   -o-text-overflow: ellipsis;
   text-overflow: ellipsis; }
+
+.cfm-episode-settings-left .cfm-episode-audio p > i {
+  margin-right: 10px; }
+.cfm-episode-settings-left .cfm-episode-audio p a {
+  pointer-events: none;
+  cursor: default; }
+
+.cfm-episode-settings-left .transcript-remove {
+  text-decoration: none; }
+.cfm-episode-settings-left .transcript-upload-box {
+  display: flex;
+  justify-content: space-between;
+  background: #eff3fa;
+  padding: 20px;
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 24px; }
+.cfm-episode-settings-left .transcript-upload-box a {
+  text-decoration: none; }
+.cfm-episode-settings-left .transcript-upload-box.disabled {
+  opacity: .6; }
+.cfm-episode-settings-left .transcript-upload-box.disabled a {
+  cursor: default;
+  pointer-events: none; }
 
 .cfm-website-categories-wrap,
 .cfm-website-tags-wrap {
@@ -4332,8 +4379,7 @@ select.form-control:not([size]):not([multiple]) {
     position: fixed;
     z-index: 999999;
     top: 40px;
-    right: 10px;
-}
+    right: 10px; }
 .cfm-toaster {
     opacity: 0;
     transition: opacity .5s linear;
@@ -4347,8 +4393,7 @@ select.form-control:not([size]):not([multiple]) {
     background-repeat: no-repeat;
     background-size: 24px;
     box-shadow: 0 0 12px #999;
-    color: #fff;
-}
+    color: #fff; }
 .cfm-toaster:before {
     left: 15px;
     position: absolute;
@@ -4356,20 +4401,15 @@ select.form-control:not([size]):not([multiple]) {
     height: 36px;
     margin-top: -18px;
     font-size: 24px;
-    font-family: "Font Awesome 5 Pro";
-}
+    font-family: "Font Awesome 5 Pro"; }
 .cfm-toast-error {
-    background-color: #bd362f;
-}
+    background-color: #bd362f; }
 .cfm-toast-error:before {
-    content: "\f057";
-}
+    content: "\f057"; }
 .cfm-toast-success {
-    background-color: #51a351;
-}
+    background-color: #51a351; }
 .cfm-toast-success:before {
-    content: "\f058";
-}
+    content: "\f058"; }
 
 @media screen and (max-width: 767px) {
   .wrap.cfmh.cfm-hosting-podcasts, .wrap.cfmh.cfm-hosting-publish-episode, .wrap.cfmh.cfm-hosting-podcast-episodes, .wrap.cfmh.cfm-hosting-credentials {

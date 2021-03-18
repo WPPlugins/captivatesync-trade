@@ -17,20 +17,21 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 	class CFMH_Hosting_Sync_Front {
 
 		static $page_id = 0;
-		
+
 		/**
 		 * Enqueueu assets
 		 *
 		 * @since 1.1
 		 */
 		public static function assets() {
-			
+
 			wp_enqueue_script( 'cfmsync-player-api', CFMH_URL . 'captivate-sync-assets/js/player-api-min.js', array(), CFMH_VERSION, true );
-			
+
 			if ( is_singular( 'captivate_podcast' ) ) {
 				wp_enqueue_script( 'cfmsync-player-js', CFMH_URL . 'captivate-sync-assets/js/player-js-min.js', array( 'jquery' ), CFMH_VERSION, true );
+				wp_enqueue_style( 'cfmsync-front-style', CFMH_URL . 'captivate-sync-assets/css/front-min.css' );
 			}
-			
+
 			wp_enqueue_style( 'cfmsync-shortcode', CFMH_URL . 'captivate-sync-assets/css/shortcode-min.css', array(), CFMH_VERSION );
 		}
 
@@ -59,16 +60,16 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 			}
 
 			if ( array_key_exists( self::$page_id, $index_pages ) && $query->is_main_query() && ! is_admin() ) {
-					
+
 				$theme = wp_get_theme();
 				$show_id = $index_pages[ self::$page_id ];
-				
+
 				if ( cfm_get_show_info( $show_id, 'display_episodes' ) != '0' ) {
-				
+
 					// target Divi theme.
 					if ( 'Divi' == $theme->name || 'Divi' == $theme->parent_theme ) {
 						add_filter( 'template_include', 'cfm_index_page_template', 999 );
-						
+
 						/**
 						 * Index page for divi
 						 *
@@ -77,24 +78,24 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 						 * @return new template
 						 */
 						function cfm_index_page_template( $template ) {
-							
+
 							$index_page_template = locate_template( array( 'captivate.php', 'archive.php', 'index.php' ) );
-							
+
 							if ( '' != $index_page_template ) {
 								return $index_page_template;
 							}
-							
+
 							return $template;
 
 						}
-						
+
 						$query->is_post_type_archive = true;
-						
+
 					}
 					else {
 						$query->is_archive	= true;
 					}
-					
+
 					$query->is_page     = false;
 					$query->is_singular	= false;
 					$query->set( 'post_type', 'captivate_podcast' );
@@ -103,7 +104,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 					add_filter( 'pre_option_page_for_posts', array( 'CFMH_Hosting_Sync_Front', 'pre_option_page_for_posts_function' ) );
 					add_filter( 'pre_option_show_on_front', array( 'CFMH_Hosting_Sync_Front', 'pre_option_show_on_front_function' ) );
-					
+
 					/**
 					 * Index page title
 					 *
@@ -113,11 +114,11 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					 */
 					add_filter( 'pre_get_document_title', 'index_page_title', 999 );
 					function index_page_title( $title ) {
-						
+
 						return get_the_title( CFMH_Hosting_Sync_Front::$page_id ) . ' | ' . get_bloginfo( 'name' );
 
 					}
-					
+
 					/**
 					 * Archive page title
 					 *
@@ -127,13 +128,13 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					 */
 					add_filter( 'get_the_archive_title', 'archive_page_title', 999 );
 					function archive_page_title( $title ) {
-						
+
 						return get_the_title( CFMH_Hosting_Sync_Front::$page_id );
 
 					}
-					
+
 				}
-				
+
 			}
 
 		}
@@ -193,21 +194,30 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 * @return string
 		 */
 		public static function content_filter( $content ) {
-			
+
 			if ( ! class_exists( 'PWFT' ) ) {
-				
+
 				$output    = '';
 				$post_id   = get_the_ID();
 				$post_type = get_post_type( $post_id );
 
 				if ( 'captivate_podcast' == $post_type ) {
-					
-					$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
 
-					$output .= '<div class="cfm-player-iframe" style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
-					
+					$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
+					$cfm_episode_media_id = get_post_meta( $post_id, 'cfm_episode_media_id', true );
+
+					if ( $cfm_episode_media_id ) {
+						$output .= '<div class="cfm-player-iframe" style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div>';
+					} else {
+						if ( is_user_logged_in() ) {
+							$output .= '<div class="cfm-player-iframe" style="width: 100%; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><div class="cfm-sorry-text">Sorry, there\'s no audio file uploaded to this episode yet.</div></div>';
+						}
+					}
+
+
+
 					$output .= $content;
-					
+
 				} else {
 					$output .= $content;
 				}
@@ -215,9 +225,78 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 			} else {
 				return $content;
 			}
-			
+
 		}
-		
+
+		/**
+		 * Show transcription.
+		 *
+		 * @since 2.0
+		 * @param string $content  Contents.
+		 * @return string
+		 */
+		public static function content_transcript( $content ) {
+
+			$output = $content;
+
+			if ( is_singular( 'captivate_podcast' ) ) {
+
+				$post_id   = get_the_ID();
+				$transcript = get_post_meta( $post_id, 'cfm_episode_transcript', true );
+
+				if ( is_array( $transcript ) && ! empty( $transcript ) && ( null != $transcript['transcription_text'] && '' != $transcript['transcription_text'] ) ) {
+
+					$array_of_lines = preg_split( '/\r\n|\r|\n/', $transcript['transcription_text'] );
+			        $transcript_content = '';
+
+			        foreach ( $array_of_lines as $line ) {
+
+			            preg_match( '/([a-zA-Z\W]{1,15}[a-zA-Z\W]{0,15})([0-9]{0,2}:?[0-9]{2}:?[0-9][0-9][ ]*)/', $line, $output_array );
+
+			            if ( $output_array ) {
+			                $transcript_content .= '<cite>'. trim( $output_array[1] ) . ':</cite><time> ' . $output_array[2] . '</time>';
+			            }
+			            else {
+			                $transcript_content .= '' != $line ? '<p>' . $line . '</p>' : '';
+			            }
+			        }
+
+					$output .= '<div class="cfm-transcript">';
+						$output .= '<h5 class="cfm-transcript-title">Transcript</h5>';
+						$output .= '<div class="cfm-transcript-content">' . $transcript_content . '</div>';
+					$output .= '</div>';
+				}
+
+			}
+
+			return $output;
+
+		}
+
+		/**
+		 * Modify content output
+		 *
+		 * @since 2.0.2
+		 * @param string $content  Contents.
+		 * @return string
+		 */
+		public static function pw_content_filter( $content ) {
+
+			$output = $content;
+
+			if ( class_exists( 'PWFT' ) && is_singular( 'captivate_podcast' ) ) {
+
+				$cfm_episode_custom_field = get_post_meta( get_the_ID(), 'cfm_episode_custom_field', true );
+
+				if ( $cfm_episode_custom_field ) {
+					$output .= '<div id="cfm-custom-field" class="cfm-custom-field">' . $cfm_episode_custom_field . '</div>';
+				}
+			}
+
+			return $output;
+
+		}
+
 		/**
 		 * Modify content output to add the auto-timestamp
 		 *
@@ -226,14 +305,14 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 * @return string
 		 */
 		public static function content_auto_timestamp( $content ) {
-			
+
 			$output = '';
 
 			if ( is_singular( 'captivate_podcast' ) ) {
-				
+
 				// auto-timestamp pattern.
                 $pattern = '/(?:[0-5]\d|2[0-3]):(?:[0-5]\d):?(?:[0-5]\d)?/';
-				
+
 				$found_timestamp = preg_replace_callback(
 					$pattern,
 					function ($m) {
@@ -241,17 +320,17 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					},
 					$content
 				);
-				
+
 				if ( $found_timestamp ) {
 					$output = $found_timestamp;
 				}
-				
+
 			} else {
 				$output .= $content;
 			}
-			
+
 			return $output;
-			
+
 		}
 
 		/**
@@ -283,7 +362,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 				global $post;
 				$post_id = $post->ID;
-				
+
 				$cfm_show_id 			= get_post_meta( $post_id, 'cfm_show_id', true );
 				$cfm_episode_id        	= get_post_meta( $post_id, 'cfm_episode_id', true );
 				$cfm_episode_title     	= get_the_title( $post_id );

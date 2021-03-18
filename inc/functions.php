@@ -124,7 +124,7 @@ if ( ! function_exists( 'cfm_get_show_id' ) ) :
 	function cfm_get_show_id() {
 
 		$current_screen = get_current_screen();
-		
+
 		if ( isset( $_GET['show_id'] ) ) {
 			$show_id = sanitize_text_field( wp_unslash( $_GET['show_id'] ) );
 		}
@@ -271,7 +271,7 @@ if ( ! function_exists( 'cfm_upload_file' ) ) :
 		$file_contents = false;
 
 		$file_contents = file_get_contents( $file_path );
-		
+
 		if ( function_exists( 'finfo' ) ) {
 			$file_info = new finfo( FILEINFO_MIME_TYPE );
 			$mime_type = $file_info->buffer( $file_contents );
@@ -280,7 +280,7 @@ if ( ! function_exists( 'cfm_upload_file' ) ) :
 			$file_info = getimagesize( $file_path );
 			$mime_type = $file_info['mime'];
 		}
-		
+
 		$base_name = basename( $file_path );
 
 		if ( false !== $file_contents ) {
@@ -402,7 +402,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 				),
 			)
 		);
-		
+
 		// Debugging.
 		if ( cfm_is_debugging_on() ) {
 			$log_date = date( 'Y-m-d H:i:s', time() );
@@ -429,12 +429,12 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 			if ( isset( $show->artwork ) ) {
 				cfm_update_show_info( $show->id, 'artwork', sanitize_text_field( $show->artwork ) );
 			}
-			
+
 			// update timezone.
 			if ( isset( $show->time_zone ) ) {
 				cfm_update_show_info( $show->id, 'time_zone', sanitize_text_field( $show->time_zone ) );
 			}
-			
+
 			// update default_time.
 			if ( isset( $show->default_time ) ) {
 				cfm_update_show_info( $show->id, 'default_time', sanitize_text_field( $show->default_time ) );
@@ -449,7 +449,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					),
 				)
 			);
-			
+
 			// Debugging.
 			if ( cfm_is_debugging_on() ) {
 				$log_date = date( 'Y-m-d H:i:s', time() );
@@ -472,20 +472,20 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					),
 				)
 			);
-			
+
 			// Debugging.
 			if ( cfm_is_debugging_on() ) {
 				$log_date = date( 'Y-m-d H:i:s', time() );
 				$txt = '**SYNC GET CAPTIVATE EPISODES - ' . $log_date . '** ' . PHP_EOL . print_r( $get_captivate_episodes, true ) . '**END SYNC GET CAPTIVATE EPISODES**';
 				$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
 			}
-			
+
 			if ( ! is_wp_error( $get_captivate_episodes ) && 'Unauthorized' != $get_captivate_episodes['body'] && is_array( $get_captivate_episodes ) ) {
-				
+
 				$captivate_episodes = json_decode( $get_captivate_episodes['body'] )->episodes;
-				
+
 				if ( ! empty( $captivate_episodes ) ) {
-					
+
 					$captivate_episodes_data = array();
 
 					foreach ( $captivate_episodes as $captivate_episode ) {
@@ -516,10 +516,14 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							'media_url'          => $captivate_episode->media_url,
 							'slug'				 => $captivate_episode->slug,
 							'seo_title'			 => $captivate_episode->seo_title,
-							'seo_description'    => $captivate_episode->seo_description
+							'seo_description'    => $captivate_episode->seo_description,
+							'transcription_html'    => $captivate_episode->transcription_html,
+							'transcription_file'    => $captivate_episode->transcription_file,
+							'transcription_json'    => $captivate_episode->transcription_json,
+							'transcription_text'    => $captivate_episode->transcription_text
 						);
 					}
-					
+
 					// get WP episodes.
 					$get_episodes = array(
 						'post_type'      => 'captivate_podcast',
@@ -536,7 +540,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 					);
 
 					$episodes = new WP_Query( $get_episodes );
-					
+
 					$episodes_ids = array();
 
 					if ( $episodes->have_posts() ) :
@@ -558,7 +562,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 
 								// show notes.
 								$shownotes = $captivate_episodes_data[ $cfm_episode_id ]['shownotes'];
-								
+
 								// published_date.
 								$published_date = $captivate_episodes_data[ $cfm_episode_id ]['published_date'];
 								$published_date = date( 'Y-m-d H:i:s', strtotime( $published_date ) );
@@ -571,7 +575,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 									'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
 									'edit_date' 	=> true,
 								);
-								
+
 								if ( 'Published' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
 									$update_post_data['post_status'] = 'publish';
 								} elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
@@ -579,7 +583,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								} else {
 									$update_post_data['post_status'] = 'draft';
 								}
-								
+
 								// slug.
 								if($captivate_episodes_data[ $cfm_episode_id ]['slug'] && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== null && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== '0') {
 									$update_post_data['post_name'] = $captivate_episodes_data[ $cfm_episode_id ]['slug'];
@@ -677,15 +681,26 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								if ( get_post_meta( $pid, 'cfm_episode_seo_description', true ) !== $seo_description ) {
 									update_post_meta( $pid, 'cfm_episode_seo_description', $seo_description );
 								}
+
+								// transcriptions.
+								$transcription_uploaded = ( null != $captivate_episodes_data[ $cfm_episode_id ]['transcription_file'] && '' != $captivate_episodes_data[ $cfm_episode_id ]['transcription_file'] ) ? 'file' : 'text';
+								$transcriptions = array(
+									'transcription_uploaded' => $transcription_uploaded,
+									'transcription_html' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_html'],
+									'transcription_file' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_file'],
+									'transcription_json' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_json'],
+									'transcription_text' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_text'],
+								);
+								update_post_meta( $pid, 'cfm_episode_transcript', $transcriptions );
 							}
 
 						endwhile;
 
 					endif;
-					
+
 					// delete from WP.
 					$to_delete = array_diff_key( $episodes_ids, $captivate_episodes_data );
-					
+
 					if ( ! empty( $to_delete ) ) {
 
 						foreach ( $to_delete as $delete_id => $episode_title ) {
@@ -709,12 +724,12 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							);
 
 							$episode = new WP_Query( $get_episode );
-							
+
 							if ( $episode->have_posts() ) :
 
 								while ( $episode->have_posts() ) :
 									$episode->the_post();
-									
+
 									wp_trash_post( get_the_ID() );
 
 								endwhile;
@@ -723,20 +738,20 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 
 						}
 					}
-					
+
 					// insert to WP.
 					$to_insert = array_diff_key( $captivate_episodes_data, $episodes_ids );
-					
+
 
 					if ( ! empty( $to_insert ) ) {
 
 						foreach ( $to_insert as $result ) {
-							
+
 							$post_title   = ! empty( $result['website_title'] ) ? $result['website_title'] : $result['title'];
 							$itunes_title = ! empty( $result['itunes_title'] ) ? $result['itunes_title'] : $result['title'];
-							
+
 							$published_date = date( 'Y-m-d H:i:s', strtotime( $result['published_date'] ) );
-								
+
 							$post_data = array(
 								'post_title'   => $post_title,
 								'post_content' => $result['shownotes'],
@@ -776,11 +791,22 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							update_post_meta( $inserted_pid, 'cfm_episode_donation_label', $result['donation_text'] );
 							update_post_meta( $inserted_pid, 'cfm_episode_seo_title', $result['seo_title'] );
 							update_post_meta( $inserted_pid, 'cfm_episode_seo_description', $result['seo_description'] );
+
+							// transcriptions.
+							$transcription_uploaded = ( null != $result['transcription_file'] && '' != $result['transcription_file'] ) ? 'file' : 'text';
+							$transcriptions = array(
+								'transcription_uploaded' => $transcription_uploaded,
+								'transcription_html' 	 => $result['transcription_html'],
+								'transcription_file' 	 => $result['transcription_file'],
+								'transcription_json' 	 => $result['transcription_json'],
+								'transcription_text' 	 => $result['transcription_text'],
+							);
+							update_post_meta( $inserted_pid, 'cfm_episode_transcript', $transcriptions );
 						}
 					}
-					
+
 				}
-				
+
 			}
 
 			return true;
@@ -806,48 +832,52 @@ function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 			'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 		),
 	));
-	
+
 	// Debugging.
 	if ( cfm_is_debugging_on() ) {
 		$log_date = date( 'Y-m-d H:i:s', time() );
 		$txt = '**SYNC EPISODE - ' . $log_date . '** ' . PHP_EOL . print_r( $get_episode, true ) . '**END SYNC EPISODE**';
 		$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
 	}
-	
+
 	$episode = ! is_wp_error( $get_episode ) ? json_decode( $get_episode['body'] )->episode : array();
 
 	if ( ! empty ( $episode ) ) {
-		
-		$captivate_episode_data = array( 
+
+		$captivate_episode_data = array(
 			'id' 					=> $episode_id,
-			'shows_id' 				=> $episode->shows_id, 
-			'media_id' 				=> $episode->media_id, 
-			'title' 				=> $episode->title, 
-			'itunes_title' 			=> $episode->itunes_title, 
-			'published_date' 		=> $episode->published_date, 
-			'status' 				=> $episode->status, 
-			'episode_art' 			=> $episode->episode_art, 
-			'shownotes' 			=> $episode->shownotes, 
-			'summary' 				=> $episode->summary, 
-			'episode_type' 			=> $episode->episode_type, 
-			'episode_season' 		=> $episode->episode_season, 
-			'episode_number' 		=> $episode->episode_number, 
-			'itunes_subtitle' 		=> $episode->itunes_subtitle, 
-			'author' 				=> $episode->author, 
-			'link' 					=> $episode->link, 
-			'explicit' 				=> $episode->explicit, 
-			'itunes_block' 			=> $episode->itunes_block, 
-			'google_block' 			=> $episode->google_block, 
-			'google_description' 	=> $episode->google_description, 
-			'donation_link' 		=> $episode->donation_link, 
-			'donation_text' 		=> $episode->donation_text, 
+			'shows_id' 				=> $episode->shows_id,
+			'media_id' 				=> $episode->media_id,
+			'title' 				=> $episode->title,
+			'itunes_title' 			=> $episode->itunes_title,
+			'published_date' 		=> $episode->published_date,
+			'status' 				=> $episode->status,
+			'episode_art' 			=> $episode->episode_art,
+			'shownotes' 			=> $episode->shownotes,
+			'summary' 				=> $episode->summary,
+			'episode_type' 			=> $episode->episode_type,
+			'episode_season' 		=> $episode->episode_season,
+			'episode_number' 		=> $episode->episode_number,
+			'itunes_subtitle' 		=> $episode->itunes_subtitle,
+			'author' 				=> $episode->author,
+			'link' 					=> $episode->link,
+			'explicit' 				=> $episode->explicit,
+			'itunes_block' 			=> $episode->itunes_block,
+			'google_block' 			=> $episode->google_block,
+			'google_description' 	=> $episode->google_description,
+			'donation_link' 		=> $episode->donation_link,
+			'donation_text' 		=> $episode->donation_text,
 			'website_title' 		=> $episode->website_title,
 			'media_url' 			=> $episode->media_url,
 			'slug'				 	=> $episode->slug,
 			'seo_title'			 	=> $episode->seo_title,
-			'seo_description'    	=> $episode->seo_description
+			'seo_description'    	=> $episode->seo_description,
+			'transcription_html'    => $episode->transcription_html,
+			'transcription_file'    => $episode->transcription_file,
+			'transcription_json'    => $episode->transcription_json,
+			'transcription_text'    => $episode->transcription_text
 		);
-			
+
 		// get WP episode
 		$get_episode = array(
 			'post_type'  		=> 'captivate_podcast',
@@ -876,7 +906,7 @@ function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 
 				// show notes.
 				$shownotes = $captivate_episode_data['shownotes'];
-				
+
 				// published_date.
 				$published_date = $captivate_episode_data['published_date'];
 
@@ -888,7 +918,7 @@ function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 					'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
 					'edit_date' 	=> true,
 				);
-				
+
 				if ( 'Published' === $captivate_episode_data['status'] ) {
 					$update_post_data['post_status'] = 'publish';
 				} elseif ( 'Scheduled' === $captivate_episode_data['status'] ) {
@@ -993,13 +1023,24 @@ function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 				if ( get_post_meta( $pid, 'cfm_episode_seo_description', true ) !== $seo_description ) {
 					update_post_meta( $pid, 'cfm_episode_seo_description', $seo_description );
 				}
-				
+
+				// transcriptions.
+				$transcription_uploaded = ( null != $captivate_episode_data['transcription_file'] && '' != $captivate_episode_data['transcription_file'] ) ? 'file' : 'text';
+				$transcriptions = array(
+					'transcription_uploaded' => $transcription_uploaded,
+					'transcription_html' 	 => $captivate_episode_data['transcription_html'],
+					'transcription_file' 	 => $captivate_episode_data['transcription_file'],
+					'transcription_json' 	 => $captivate_episode_data['transcription_json'],
+					'transcription_text' 	 => $captivate_episode_data['transcription_text'],
+				);
+				update_post_meta( $pid, 'cfm_episode_transcript', $transcriptions );
+
 			endwhile;
-			
+
 		endif;
 
 		return true;
-		
+
 	}
 }
 endif;
@@ -1024,7 +1065,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 				),
 			)
 		);
-		
+
 		// Debugging.
 		if ( cfm_is_debugging_on() ) {
 			$log_date = date( 'Y-m-d H:i:s', time() );
@@ -1035,7 +1076,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 		$show = ! is_wp_error( $get_show ) ? json_decode( $get_show['body'] )->show : array();
 
 		if ( ! empty( $show ) ) {
-			
+
 			cfm_update_show_info( $show->id, 'last_auto_sync', current_time( 'mysql' ) );
 
 			// get captivate episodes.
@@ -1047,20 +1088,20 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 					),
 				)
 			);
-			
+
 			// Debugging.
 			if ( cfm_is_debugging_on() ) {
 				$log_date = date( 'Y-m-d H:i:s', time() );
 				$txt = '**NEW EPISODES GET CAPTIVATE EPISODES - ' . $log_date . '** ' . PHP_EOL . print_r( $get_captivate_episodes, true ) . '**END NEW EPISODES GET CAPTIVATE EPISODES**';
 				$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
 			}
-			
+
 			if ( ! is_wp_error( $get_captivate_episodes ) && 'Unauthorized' != $get_captivate_episodes['body'] && is_array( $get_captivate_episodes ) ) {
-				
+
 				$captivate_episodes = json_decode( $get_captivate_episodes['body'] )->episodes;
-				
+
 				if ( ! empty( $captivate_episodes ) ) {
-					
+
 					$captivate_episodes_data = array();
 
 					foreach ( $captivate_episodes as $captivate_episode ) {
@@ -1091,10 +1132,14 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 							'media_url'          => $captivate_episode->media_url,
 							'slug'				 => $captivate_episode->slug,
 							'seo_title'			 => $captivate_episode->seo_title,
-							'seo_description'    => $captivate_episode->seo_description
+							'seo_description'    => $captivate_episode->seo_description,
+							'transcription_html'    => $captivate_episode->transcription_html,
+							'transcription_file'    => $captivate_episode->transcription_file,
+							'transcription_json'    => $captivate_episode->transcription_json,
+							'transcription_text'    => $captivate_episode->transcription_text
 						);
 					}
-					
+
 					// get WP episodes.
 					$get_episodes = array(
 						'post_type'      => 'captivate_podcast',
@@ -1111,7 +1156,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 					);
 
 					$episodes = new WP_Query( $get_episodes );
-					
+
 					$episodes_ids = array();
 
 					if ( $episodes->have_posts() ) :
@@ -1123,10 +1168,10 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 							// store WP data to array (for comparison).
 							$cfm_episode_id                  = get_post_meta( $pid, 'cfm_episode_id', true );
 							$episodes_ids[ $cfm_episode_id ] = get_the_title();
-							
+
 							// update WP episodes.
 							if ( array_key_exists( $cfm_episode_id, $captivate_episodes_data ) ) {
-								
+
 								// update episodes if status is different.
 								if ( 'Published' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
 									$captivate_status = 'publish';
@@ -1135,16 +1180,16 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 								} else {
 									$captivate_status = 'draft';
 								}
-								
+
 								if ( $captivate_status != get_post_status() ) {
-									
+
 									// title.
 									$website_title = $captivate_episodes_data[ $cfm_episode_id ]['website_title'];
 									$title         = ! empty( $website_title ) ? $website_title : $captivate_episodes_data[ $cfm_episode_id ]['title'];
 
 									// show notes.
 									$shownotes = $captivate_episodes_data[ $cfm_episode_id ]['shownotes'];
-									
+
 									// published_date.
 									$published_date = $captivate_episodes_data[ $cfm_episode_id ]['published_date'];
 									$published_date = date( 'Y-m-d H:i:s', strtotime( $published_date ) );
@@ -1157,7 +1202,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 										'post_date_gmt' => get_gmt_from_date( $published_date, 'Y-m-d H:i:s' ),
 										'edit_date' 	=> true,
 									);
-									
+
 									if ( 'Published' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
 										$update_post_data['post_status'] = 'publish';
 									} elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
@@ -1165,7 +1210,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 									} else {
 										$update_post_data['post_status'] = 'draft';
 									}
-									
+
 									// slug.
 									if($captivate_episodes_data[ $cfm_episode_id ]['slug'] && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== null && $captivate_episodes_data[ $cfm_episode_id ]['slug'] !== '0') {
 										$update_post_data['post_name'] = $captivate_episodes_data[ $cfm_episode_id ]['slug'];
@@ -1263,24 +1308,35 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 									if ( get_post_meta( $pid, 'cfm_episode_seo_description', true ) !== $seo_description ) {
 										update_post_meta( $pid, 'cfm_episode_seo_description', $seo_description );
 									}
-									
+
+									// transcriptions.
+									$transcription_uploaded = ( null != $captivate_episodes_data[ $cfm_episode_id ]['transcription_file'] && '' != $captivate_episodes_data[ $cfm_episode_id ]['transcription_file'] ) ? 'file' : 'text';
+									$transcriptions = array(
+										'transcription_uploaded' => $transcription_uploaded,
+										'transcription_html' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_html'],
+										'transcription_file' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_file'],
+										'transcription_json' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_json'],
+										'transcription_text' 	 => $captivate_episodes_data[ $cfm_episode_id ]['transcription_text'],
+									);
+									update_post_meta( $pid, 'cfm_episode_transcript', $transcriptions );
+
 								}
 							}
 
 						endwhile;
 
 					endif;
-					
+
 					// insert to WP.
 					$to_insert = array_diff_key( $captivate_episodes_data, $episodes_ids );
 
 					if ( ! empty( $to_insert ) ) {
 
 						foreach ( $to_insert as $result ) {
-							
+
 							// get published/scheduled episodes only.
 							if ( 'Published' === $result['status'] || 'Scheduled' === $result['status'] ) {
-							
+
 								$post_title   = ! empty( $result['website_title'] ) ? $result['website_title'] : $result['title'];
 								$itunes_title = ! empty( $result['itunes_title'] ) ? $result['itunes_title'] : $result['title'];
 
@@ -1324,49 +1380,29 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 								update_post_meta( $inserted_pid, 'cfm_episode_donation_label', $result['donation_text'] );
 								update_post_meta( $inserted_pid, 'cfm_episode_seo_title', $result['seo_title'] );
 								update_post_meta( $inserted_pid, 'cfm_episode_seo_description', $result['seo_description'] );
-							
+
+								// transcriptions.
+								$transcription_uploaded = ( null != $result['transcription_file'] && '' != $result['transcription_file'] ) ? 'file' : 'text';
+								$transcriptions = array(
+									'transcription_uploaded' => $transcription_uploaded,
+									'transcription_html' 	 => $result['transcription_html'],
+									'transcription_file' 	 => $result['transcription_file'],
+									'transcription_json' 	 => $result['transcription_json'],
+									'transcription_text' 	 => $result['transcription_text'],
+								);
+								update_post_meta( $inserted_pid, 'cfm_episode_transcript', $transcriptions );
+
 							}
 						}
 					}
-					
+
 				}
-				
+
 			}
 
 			return true;
 
 		}
-	}
-endif;
-
-if ( ! function_exists( 'cfm_delete_episodes' ) ) :
-	/**
-	 * Delete the episodes
-	 *
-	 * @since 1.0
-	 * @param string $post_type The post type.
-	 *
-	 * @return boolean
-	 */
-	function cfm_delete_episodes( $post_type = 'captivate_podcast' ) {
-		global $wpdb;
-		$wp_posts              = $wpdb->prefix . 'posts';
-		$wp_term_relationships = $wpdb->prefix . 'term_relationships';
-		$wp_postmeta           = $wpdb->prefix . 'postmeta';
-
-		$result = $wpdb->query(
-			$wpdb->prepare(
-				"
-            DELETE posts,pt,pm
-            FROM $wp_posts posts
-            LEFT JOIN $wp_term_relationships pt ON pt.object_id = posts.ID
-            LEFT JOIN $wp_postmeta pm ON pm.post_id = posts.ID
-            WHERE posts.post_type = %s
-            ",
-				$post_type
-			)
-		);
-		return false !== $result;
 	}
 endif;
 
@@ -1409,15 +1445,15 @@ if ( ! function_exists( 'cfm_is_user_has_show' ) ) :
 	 * @return boolean
 	 */
 	function cfm_is_user_has_show() {
-		
+
 		$shows = cfm_get_shows();
 		$user_shows = get_user_meta( get_current_user_id(), 'cfm_user_shows', true );
-		
+
 		$show_exists = array();
 		if ( ! empty( $shows ) && ! empty( $user_shows ) ) {
 			$show_exists = count(array_intersect_key($shows, $user_shows));
 		}
-		
+
 		if ( empty( $show_exists ) ) {
 			return false;
 		}
@@ -1436,7 +1472,7 @@ if ( ! function_exists( 'cfm_get_show_author' ) ) :
 	 * @return int $user_id
 	 */
 	function cfm_get_show_author( $show_id ) {
-		
+
 		$shows    = cfm_get_shows();
 		$show_ids = array();
 
@@ -1445,9 +1481,175 @@ if ( ! function_exists( 'cfm_get_show_author' ) ) :
 				$show_ids[ $show['id'] ] = $show['author'];
 			}
 		}
-		
+
 		$author = ( $show_id ) ? (int) $show_ids[ $show_id ] : 0;
 
 		return ( $author != 0 ) ? $author : get_current_user_id();
+	}
+endif;
+
+if ( ! function_exists( 'cfm_get_snippets' ) ) :
+	/**
+	 * Get the snippets from Captivate
+	 *
+	 * @since 2.0.2
+	 * @param $show_id
+	 * @param $return string 'snippets' or 'count'
+	 * @return array snippets or int count
+	 */
+	function cfm_get_snippets( $show_id, $return ) {
+
+		$get_snippets = wp_remote_get(
+			CFMH_API_URL . '/shows/' . $show_id . '/snippets/',
+			array(
+				'headers' => array(
+					'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+				),
+			)
+		);
+
+		// Debugging.
+		if ( cfm_is_debugging_on() ) {
+			$log_date = date( 'Y-m-d H:i:s', time() );
+			$txt = '**GET SNIPPETS FUNCTION - ' . $log_date . '** ' . PHP_EOL . print_r( $get_snippets, true ) . '**END GET SNIPPETS FUNCTION**';
+			$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+		}
+
+		$snippets = ! is_wp_error( $get_snippets ) ? json_decode( $get_snippets['body'] ) : array();
+
+		return ( $return == 'count' ) ? count( $snippets ) : $snippets;
+	}
+endif;
+
+if ( ! function_exists( 'cfm_update_transcript' ) ) :
+	/**
+	 * Update transcript on Captivate
+	 *
+	 * @since 2.0
+	 * @param string $transcript  The file path or textarea.
+	 * @param string $episode_id  The episode ID.
+	 * @param boolean $updated.
+	 *
+	 * @return array
+	 */
+	function cfm_update_transcript( $transcript, $episode_id ) {
+
+		$payload = '';
+		$boundary = hash( 'sha256', uniqid( '', true ) );
+		$transcript_wp = array(
+			'transcription_uploaded' => 'text',
+			'transcription_html' 	 => null,
+			'transcription_file' 	 => null,
+			'transcription_json' 	 => null,
+			'transcription_text' 	 => null,
+		);
+
+		if ( is_array( $transcript ) && ! empty( $transcript ) ) {
+
+			$file_contents = false;
+
+			$file_contents = file_get_contents( $transcript['tmp_name'] );
+
+			if ( function_exists( 'finfo' ) ) {
+				$file_info = new finfo( FILEINFO_MIME_TYPE );
+				$mime_type = $file_info->buffer( $file_contents );
+			}
+			else {
+				$file_info = getimagesize( $transcript );
+				$mime_type = $file_info['mime'];
+			}
+
+			$base_name = basename( $transcript[name] );
+
+			if ( false !== $file_contents ) {
+
+				// Upload the file.
+				if ( $transcript ) {
+					$payload .= '--' . $boundary;
+					$payload .= "\r\n";
+					$payload .= 'Content-Disposition: form-data; name="file"; filename="' . $base_name . '"' . "\r\n";
+					$payload .= 'Content-Type: ' . $mime_type . "\r\n";
+					$payload .= "\r\n";
+					$payload .= $file_contents;
+					$payload .= "\r\n";
+				}
+
+				$payload .= '--' . $boundary . '--';
+
+				$request = wp_remote_post( CFMH_API_URL . '/episodes/' . $episode_id . '/transcript',
+					array(
+						'timeout' => 500,
+						'body'    => $payload,
+						'headers' => array(
+							'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+							'content-type'  => 'multipart/form-data; boundary=' . $boundary,
+						),
+					)
+				);
+
+				// Debugging.
+				if ( cfm_is_debugging_on() ) {
+					$log_date = date( 'Y-m-d H:i:s', time() );
+					$txt = '**UPDATE TRANSCRIPT FILE - ' . $log_date . '**' . PHP_EOL . print_r( $request, true ) . '**END UPDATE TRANSCRIPT FILE**';
+					$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+				}
+
+				$body = json_decode( $request['body'] );
+
+				if ( isset( $body->success ) ) {
+					$transcript_wp['transcription_uploaded'] = 'file';
+					$transcript_wp['transcription_html'] = $body->episode->transcription_html;
+					$transcript_wp['transcription_file'] = $body->episode->transcription_file;
+					$transcript_wp['transcription_json'] = $body->episode->transcription_json;
+					$transcript_wp['transcription_text'] = $body->episode->transcription_text;
+				}
+
+			}
+		}
+		else {
+
+			if ( $transcript ) {
+				$payload .= '--' . $boundary;
+				$payload .= "\r\n";
+				$payload .= 'Content-Disposition: form-data; name="text"' . "\r\n";
+				$payload .= "\r\n";
+				$payload .= $transcript;
+				$payload .= "\r\n";
+			}
+
+			$payload .= '--' . $boundary . '--';
+
+			$request = wp_remote_post( CFMH_API_URL . '/episodes/' . $episode_id . '/transcript',
+				array(
+					'timeout' => 500,
+					'body'    => $payload,
+					'headers' => array(
+						'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+						'content-type'  => 'multipart/form-data; boundary=' . $boundary,
+					),
+				)
+			);
+
+			// Debugging.
+			if ( cfm_is_debugging_on() ) {
+				$log_date = date( 'Y-m-d H:i:s', time() );
+				$txt = '**UPDATE TRANSCRIPT TEXT - ' . $log_date . '**' . PHP_EOL . print_r( $request, true ) . '**END UPDATE TRANSCRIPT TEXT**';
+				$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
+			}
+
+			$body = json_decode( $request['body'] );
+
+			if ( isset( $body->success ) ) {
+				$transcript_wp['transcription_uploaded'] = 'text';
+				$transcript_wp['transcription_html'] = $body->episode->transcription_html;
+				$transcript_wp['transcription_file'] = $body->episode->transcription_file;
+				$transcript_wp['transcription_json'] = $body->episode->transcription_json;
+				$transcript_wp['transcription_text'] = $body->episode->transcription_text;
+			}
+
+		}
+
+		return $transcript_wp;
+
 	}
 endif;
