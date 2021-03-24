@@ -241,33 +241,42 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
 			if ( is_singular( 'captivate_podcast' ) ) {
 
-				$post_id   = get_the_ID();
-				$transcript = get_post_meta( $post_id, 'cfm_episode_transcript', true );
+                $post_id   = get_the_ID();
+                $transcript = get_post_meta( $post_id, 'cfm_episode_transcript', true );
 
-				if ( is_array( $transcript ) && ! empty( $transcript ) && ( null != $transcript['transcription_text'] && '' != $transcript['transcription_text'] ) ) {
+                if ( is_array( $transcript ) && ! empty( $transcript ) ) {
 
-					$array_of_lines = preg_split( '/\r\n|\r|\n/', $transcript['transcription_text'] );
-			        $transcript_content = '';
+                    if ( null != $transcript['transcription_text'] && '' != $transcript['transcription_text'] ) {
 
-			        foreach ( $array_of_lines as $line ) {
+                        $array_of_lines = preg_split( '/\r\n|\r|\n/', $transcript['transcription_text'] );
+                        $transcript_content = '';
 
-			            preg_match( '/([a-zA-Z\W]{1,15}[a-zA-Z\W]{0,15})([0-9]{0,2}:?[0-9]{2}:?[0-9][0-9][ ]*)/', $line, $output_array );
+                        foreach ( $array_of_lines as $line ) {
 
-			            if ( $output_array ) {
-			                $transcript_content .= '<cite>'. trim( $output_array[1] ) . ':</cite><time> ' . $output_array[2] . '</time>';
-			            }
-			            else {
-			                $transcript_content .= '' != $line ? '<p>' . $line . '</p>' : '';
-			            }
-			        }
+                            preg_match( '/([a-zA-Z\W]{1,15}[a-zA-Z\W]{0,15})([0-9]{0,2}:?[0-9]{2}:?[0-9][0-9][ ]*)/', $line, $output_array );
 
-					$output .= '<div class="cfm-transcript">';
-						$output .= '<h5 class="cfm-transcript-title">Transcript</h5>';
-						$output .= '<div class="cfm-transcript-content">' . $transcript_content . '</div>';
-					$output .= '</div>';
-				}
+                            if ( $output_array ) {
+                                $transcript_content .= '<cite>'. trim( $output_array[1] ) . ':</cite><time> ' . $output_array[2] . '</time>';
+                            }
+                            else {
+                                $transcript_content .= '' != $line ? '<p>' . $line . '</p>' : '';
+                            }
+                        }
+                    } else {
+                        $html = curl_init( $transcript['transcription_html'] );
+                        curl_setopt( $html, CURLOPT_RETURNTRANSFER, TRUE );
+                        curl_setopt( $html, CURLOPT_FOLLOWLOCATION, TRUE );
+                        curl_setopt( $html, CURLOPT_AUTOREFERER, TRUE );
+                        $transcript_content = curl_exec( $html );
+                    }
 
-			}
+                    $output .= '<div class="cfm-transcript">';
+                        $output .= '<h5 class="cfm-transcript-title">Transcript</h5>';
+                        $output .= '<div class="cfm-transcript-content">' . $transcript_content . '</div>';
+                    $output .= '</div>';
+                }
+
+            }
 
 			return $output;
 

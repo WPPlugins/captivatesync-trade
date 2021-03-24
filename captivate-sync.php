@@ -3,7 +3,7 @@
  Plugin Name:  Captivate Sync&trade;
  Plugin URI:   https://captivate.fm/sync
  Description:  Captivate Sync&trade; is the WordPress podcasting plugin from Captivate.fm. Publish directly from your WordPress site or your Captivate podcast hosting account and stay in-sync wherever you are!
- Version:      2.0.3
+ Version:      2.0.4
  Author:       Captivate Audio Ltd
  Author URI:   https://www.captivate.fm
  **/
@@ -21,7 +21,7 @@ if ( ! defined( 'CFMH_URL' ) ) {
 }
 
 if ( ! defined( 'CFMH_VERSION' ) ) {
-	define( 'CFMH_VERSION', '2.0.3' );
+	define( 'CFMH_VERSION', '2.0.4' );
 }
 
 if ( ! defined( 'CFMH_API_URL' ) ) {
@@ -84,8 +84,11 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 						'captivate-sync/v1',
 						'/sync',
 						array(
-							'methods'  => 'POST',
-							'callback' => array( $this, '_captivate_sync' ),
+							'methods'  				=> 'POST',
+							'callback' 				=> array( $this, '_captivate_sync' ),
+							'permission_callback' 	=> function () {
+						    	return current_user_can( 'edit_others_posts' );
+						    }
 						)
 					);
 				}
@@ -351,6 +354,7 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 					$request = wp_remote_post(
 						$this->podcast_hosting_api . '/authenticate/pw',
 						array(
+							'timeout' => 500,
 							'body' => array(
 								'username' => get_option( 'cfm_authentication_id' ),
 								'token'    => get_option( 'cfm_authentication_key' ),

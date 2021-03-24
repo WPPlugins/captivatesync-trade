@@ -300,6 +300,7 @@ if ( ! function_exists( 'cfm_upload_file' ) ) :
 
 			$request = wp_remote_post( CFMH_API_URL . '/shows/' . $show_id . '/artwork',
 				array(
+					'timeout' => 500,
 					'body'    => $payload,
 					'headers' => array(
 						'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
@@ -374,7 +375,7 @@ if ( ! function_exists( 'cfm_remove_show' ) ) :
 
 			while ( $episodes->have_posts() ) :
 				$episodes->the_post();
-				wp_delete_post( get_the_ID(), true );
+				wp_delete_post( get_the_ID(), false );
 			endwhile;
 
 		endif;
@@ -397,6 +398,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 		$get_show = wp_remote_get(
 			CFMH_API_URL . '/shows/' . $show_id,
 			array(
+				'timeout' => 500,
 				'headers' => array(
 					'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 				),
@@ -444,6 +446,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 			$get_feed = wp_remote_get(
 				CFMH_API_URL . '/shows/' . $show->id . '/feed',
 				array(
+					'timeout' => 500,
 					'headers' => array(
 						'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 					),
@@ -467,6 +470,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 			$get_captivate_episodes = wp_remote_get(
 				CFMH_API_URL . '/shows/' . $show->id . '/episodes',
 				array(
+					'timeout' => 500,
 					'headers' => array(
 						'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 					),
@@ -828,6 +832,7 @@ if ( ! function_exists( 'cfm_sync_wp_episode' ) ) :
 function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 
 	$get_episode = wp_remote_get( CFMH_API_URL . '/episodes/' . $episode_id, array(
+		'timeout' => 500,
 		'headers' => array(
 			'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 		),
@@ -1060,6 +1065,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 		$get_show = wp_remote_get(
 			CFMH_API_URL . '/shows/' . $show_id,
 			array(
+				'timeout' => 500,
 				'headers' => array(
 					'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 				),
@@ -1083,6 +1089,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 			$get_captivate_episodes = wp_remote_get(
 				CFMH_API_URL . '/shows/' . $show->id . '/episodes',
 				array(
+					'timeout' => 500,
 					'headers' => array(
 						'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 					),
@@ -1502,6 +1509,7 @@ if ( ! function_exists( 'cfm_get_snippets' ) ) :
 		$get_snippets = wp_remote_get(
 			CFMH_API_URL . '/shows/' . $show_id . '/snippets/',
 			array(
+				'timeout' => 500,
 				'headers' => array(
 					'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 				),

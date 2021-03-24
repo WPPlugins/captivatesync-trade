@@ -4,14 +4,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! class_exists( 'CFM_Hosting_Shortcode' ) ) :
- 
+
 class CFM_Hosting_Shortcode  {
-	
-    public function episodes_list( $atts ) {
-		
+
+    public static function episodes_list( $atts ) {
+
 		$output = '';
 		static $i = 0; $i++;
-		
+
 		// attributes
 		$a = shortcode_atts( array(
 			'show_id' 			=> '',
@@ -28,11 +28,11 @@ class CFM_Hosting_Shortcode  {
 			'items' 			=> 10,
 			'pagination' 		=> 'show',
 		), $atts );
-		
+
 		$atts['uuid'] = uniqid();
-		
+
 		$paged = ( get_query_var( 'paged' ) ) ? get_query_var( 'paged' ) : 1;
-		
+
 		$get_episodes = array(
 			'post_type'      => 'captivate_podcast',
 			'posts_per_page' => (int) $a['items'],
@@ -48,87 +48,87 @@ class CFM_Hosting_Shortcode  {
 			),
 			'paged' => $paged,
 		);
-		
+
 		$episodes = new WP_Query( $get_episodes );
 
 		if ( $episodes->have_posts() ) :
-		
+
 			$layout_class = $a['layout'] == 'grid' ? 'cfm-episodes-grid' : 'cfm-episodes-list';
 			$column_class = $a['layout'] == 'grid' ? ' cfm-episodes-cols-' . $a['columns'] : '';
-		
+
 			$output .= '<div id="cfm-episodes-' . $i . '" class="' . $layout_class . $column_class . '">';
 
 				while ( $episodes->have_posts() ) :
-				
+
 					$episodes->the_post();
 					$post_id = get_the_ID();
 					$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
 					$featured_image_class = has_post_thumbnail( $post_id ) && ( $a['image'] == 'left' || $a['image'] == 'right' ) && $a['layout'] == 'list' ? ' cfm-has-image-beside' : '';
 					$player = '<div class="cfm-episode-player"><div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div></div>';
-					
+
 					$output .= '<div class="cfm-episode-wrap' . $featured_image_class . '">';
-						
+
 						// featured image left container start.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' )
 							$output .= '<div class="cfm-episode-image-left"><div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'medium' ) . '</div>';
-						
+
 						// featured image left container end, content right start.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' )
 							$output .= '</div><div class="cfm-episode-content-right">';
-						
+
 						// content left start.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'right' && $a['layout'] == 'list' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'right' && $a['layout'] == 'list' )
 							$output .= '<div class="cfm-episode-content-left">';
-							
+
 						// featured image above title.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'above_title' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'above_title' )
 							$output .= '<div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'large' ) . '</div>';
-						
+
 						// title.
-						if ( $a['title'] == 'show' ) 
+						if ( $a['title'] == 'show' )
 							$output .= '<div class="cfm-episode-title"><h2><a href="' . get_permalink() . '">' . get_the_title() . '</a></h2></div>';
-						
+
 						// featured image below title.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'below_title' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'below_title' )
 							$output .= '<div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'large' ) . '</div>';
-						
+
 						// player above content.
-						if ( $a['player'] == 'above_content' ) 
+						if ( $a['player'] == 'above_content' )
 							$output .= $player;
-						
+
 						// content excerpt.
-						if ( $a['content'] == 'excerpt' ) 
+						if ( $a['content'] == 'excerpt' )
 							$output .= '<div class="cfm-episode-content">' . wp_trim_words( get_the_excerpt(), $a['content_length'], '...' ) . '</div>';
-							
+
 						// content full text.
-						if ( $a['content'] == 'fulltext' ) 
+						if ( $a['content'] == 'fulltext' )
 							$output .= '<div class="cfm-episode-content">' . get_the_content() . '</div>';
-							
+
 						// player below content.
-						if ( $a['player'] == 'below_content' ) 
+						if ( $a['player'] == 'below_content' )
 							$output .= $player;
-						
+
 						// permalink.
-						if ( $a['link'] == 'show' ) 
+						if ( $a['link'] == 'show' )
 							$output .= '<div class="cfm-episode-link"><a href="' . get_permalink() . '">' . $a['link_text'] . '</a></div>';
-						
+
 						// content right end.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' )
 							$output .= '</div>';
-							
+
 						// content left end, featured image right container start.
-						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'right' && $a['layout'] == 'list' ) 
+						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'right' && $a['layout'] == 'list' )
 							$output .= '</div><div class="cfm-episode-image-right"><div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'medium' ) . '</div></div>';
-					
+
 					$output .= '</div>';
-				
+
 				endwhile;
-			
+
 			$output .= '</div>';
-			
+
 			// pagination.
 			if ( $a['pagination'] == 'show' )  {
-				
+
 				$GLOBALS['wp_query']->max_num_pages = $episodes->max_num_pages;
 				$pagination = get_the_posts_pagination( array(
 				   'mid_size' => 1,
@@ -136,20 +136,20 @@ class CFM_Hosting_Shortcode  {
 				   'next_text' => __( 'Next' ),
 				   'screen_reader_text' => __( 'Episodes navigation' )
 				) );
-			
+
 				$output .= '<div class="cfm-episodes-pagination">' . $pagination . '</div>';
 			}
-			
+
 			wp_reset_postdata();
-			
+
 		else :
-		
+
 			$output .= '<div><p>Nothing found. Please check your show id.</p></div>';
-			
+
 		endif;
-		
+
 		return $output;
-		
+
     }
 
 }

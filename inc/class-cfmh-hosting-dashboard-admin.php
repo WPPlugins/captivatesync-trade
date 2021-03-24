@@ -9,7 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
-	set_time_limit( 0 );
+	if ( function_exists( 'set_time_limit' ) ) {
+		set_time_limit( 0 );
+	}
 
 	/**
 	 * Hosting Dashboard Admin class
@@ -366,6 +368,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 							$request = wp_remote_post(
 								CFMH_API_URL . '/authenticate/pw',
 								array(
+									'timeout' => 500,
 									'body' => array(
 										'username' => $auth_id,
 										'token'    => $auth_key,
@@ -425,6 +428,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 					$response = wp_remote_request(
 						CFMH_API_URL . '/users/' . get_option( 'cfm_authentication_id' ) . '/shows/',
 						array(
+							'timeout' => 500,
 							'method'  => 'GET',
 							'headers' => array(
 								'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
@@ -488,6 +492,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 					$remove_episode = wp_remote_request(
 						CFMH_API_URL . '/episodes/' . $cfm_episode_id,
 						array(
+							'timeout' => 500,
 							'method'  => 'DELETE',
 							'headers' => array(
 								'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
@@ -541,6 +546,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 					$update_index_page = wp_remote_request(
 						CFMH_API_URL . '/shows/' . $_POST['show_id'] . '/sync/url',
 						array(
+							'timeout' => 500,
 							'body'    => $index_page_info,
 							'method'  => 'PUT',
 							'headers' => array(

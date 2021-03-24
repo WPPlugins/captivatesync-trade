@@ -25,24 +25,6 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 <div class="wrap cfmh cfm-hosting-publish-episode">
 
 	<?php
-	/*$get_episode = wp_remote_get( CFMH_API_URL . '/episodes/98b0b285-2dcd-4e44-a500-ccd5ac3a5722', array(
-		'headers' => array(
-			'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-		),
-	));
-
-	// Debugging.
-	if ( cfm_is_debugging_on() ) {
-		$log_date = date( 'Y-m-d H:i:s', time() );
-		$txt = '**SYNC EPISODE - ' . $log_date . '** ' . PHP_EOL . print_r( $get_episode, true ) . '**END SYNC EPISODE**';
-		$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
-	}
-
-	$episode = ! is_wp_error( $get_episode ) ? json_decode( $get_episode['body'] )->episode : array();
-
-	var_dump($episode);*/
-
-
 	$artwork_id      = get_post_meta( $episode_id, 'cfm_episode_artwork_id', true );
 	$artwork_url     = get_post_meta( $episode_id, 'cfm_episode_artwork', true );
 	$artwork_url     = ( $artwork_url ) ? $artwork_url : cfm_get_show_info( $show_id, 'artwork' );

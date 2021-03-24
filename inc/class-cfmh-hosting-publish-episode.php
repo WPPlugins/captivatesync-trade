@@ -9,7 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
-	set_time_limit( 0 );
+	if ( function_exists( 'set_time_limit' ) ) {
+		set_time_limit( 0 );
+	}
 
 	/**
 	 * Hosting Publish Episode class
@@ -655,6 +657,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 				$delete_snippet = wp_remote_request(
 					CFMH_API_URL . '/shows/' . $show_id . '/snippets/' . $snippet_id,
 					array(
+						'timeout' => 500,
 						'method'  => 'DELETE',
 						'headers' => array(
 							'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),

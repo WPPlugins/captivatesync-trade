@@ -9,7 +9,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 
-	set_time_limit( 0 );
+	if ( function_exists( 'set_time_limit' ) ) {
+		set_time_limit( 0 );
+	}
 
 	/**
 	 * Hosting Sync Process class
@@ -62,7 +64,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 				$current_shows 	= cfm_get_show_ids();
 				$shows         	= isset( $_POST['shows'] ) ? wp_unslash( $_POST['shows'] ) : array();
 				$selected_shows	= array();
-				
+
 				if ( is_array( $shows ) && ! empty( $shows ) ) {
 					foreach ( $shows as $id ) {
 						$selected_shows[] = sanitize_text_field( $id );
@@ -75,7 +77,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 				$errors           = array();
 				$output           = array();
 				$output['return'] = false;
-				
+
 				if ( ! empty( $selected_shows ) ) {
 					foreach ( $selected_shows as $show_id ) {
 
@@ -91,6 +93,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 							$sync_shows = wp_remote_request(
 								CFMH_API_URL . '/shows/' . $show_id . '/sync',
 								array(
+									'timeout' => 500,
 									'method'  => 'PUT',
 									'body'    => $webhook,
 									'headers' => array(
@@ -98,7 +101,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 									),
 								)
 							);
-							
+
 							// Debugging.
 							if ( cfm_is_debugging_on() ) {
 								$log_date = date( 'Y-m-d H:i:s', time() );
@@ -129,20 +132,21 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Process' ) ) :
 						}
 					}
 				}
-				
+
 				if ( ! empty( $to_remove ) ) {
 					foreach ( $to_remove as $show_id ) {
 
 						$remove_shows = wp_remote_request(
 							CFMH_API_URL . '/shows/' . $show_id . '/sync',
 							array(
+								'timeout' => 500,
 								'method'  => 'DELETE',
 								'headers' => array(
 									'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
 								),
 							)
 						);
-						
+
 						// Debugging.
 						if ( cfm_is_debugging_on() ) {
 							$log_date = date( 'Y-m-d H:i:s', time() );
