@@ -369,9 +369,9 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
 								$body = json_decode( $response['body'] );
 
-								if ( isset( $body->success ) && $body->record ) {
+								if ( isset( $body->success ) && $body->episode ) {
 
-									$captivate_episode_id = $body->record->id ? $body->record->id : $body->record->episodes_id;
+									$captivate_episode_id = $body->episode->id ? $body->episode->id : $body->episode->episodes_id;
 
 									update_post_meta( $post_id, 'cfm_episode_id', $captivate_episode_id );
 									update_post_meta( $post_id, 'cfm_show_id', sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
