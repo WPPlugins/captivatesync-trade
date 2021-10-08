@@ -62,12 +62,6 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 			if ( in_array( $current_screen->id, $all_screens ) || ( 0 === strpos( $current_screen->id, 'captivate-sync_page_cfm-hosting-podcast-episodes_' ) ) ) :
 
-				// enqueue core - dropzonejs temporary fix for WP version 5.6 or higher
-				if ( get_bloginfo( 'version' ) > '5.5.3' && in_array( $current_screen->id, array( 'toplevel_page_cfm-hosting-publish-episode', 'captivate-sync_page_cfm-hosting-publish-episode', 'admin_page_cfm-hosting-publish-episode', 'toplevel_page_cfm-hosting-edit-episode', 'captivate-sync_page_cfm-hosting-edit-episode', 'admin_page_cfm-hosting-edit-episode' ) ) ) {
-					wp_register_script( 'cfmsync-jquery-core', CFMH_URL . 'vendor/jquery-wp.js', array(), '1.12.4' );
-					wp_enqueue_script( 'cfmsync-jquery-core' );
-				}
-
 				// vendors.
 				wp_register_style( 'cfmsync-bootstrap', CFMH_URL . 'vendor/bootstrap/bootstrap.min.css', array(), '4.3.1', 'all' );
 				wp_register_style( 'cfmsync-google-fonts', '//fonts.googleapis.com/css?family=Poppins:300,400,500,700' );
@@ -131,7 +125,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 				wp_enqueue_style( 'jquery-ui-theme', CFMH_URL . 'vendor/jquery-ui/jquery-ui.min.css', array(), '1.12.1' );
 				wp_enqueue_script( 'jquery-ui-datepicker' );
 
-				wp_enqueue_script( 'dropzone', CFMH_URL . 'vendor/dropzone/dropzone.min.js', array(), CFMH_VERSION );
+				wp_enqueue_script( 'dropzone', CFMH_URL . 'vendor/dropzone/dropzone.min.js', array(), '5.7.0' );
 				wp_enqueue_style( 'dropzone', CFMH_URL . 'vendor/dropzone/dropzone.min.css' );
 
 				wp_enqueue_script( 'savestorage', CFMH_URL . 'captivate-sync-assets/js/local-storage-min.js', array(), CFMH_VERSION );
@@ -390,6 +384,27 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 								set_transient( 'cfm_authentication_token', $request->user->token, 3600 * 24 * 7 );
 
 								update_option( 'cfm_authentication_date_added', current_time( 'mysql' ) );
+
+								// create own db table for subsite.
+								if ( is_multisite() ) {
+								    global $wpdb;
+
+                        			// cfm_shows table.
+                        			$cfm_shows           = $wpdb->prefix . 'cfm_shows';
+                        			$cfm_shows_structure = "
+                        				CREATE TABLE IF NOT EXISTS $cfm_shows(
+                        					id bigint(20) NOT NULL AUTO_INCREMENT,
+                        					show_id varchar(40) NOT NULL,
+                        					cfm_option varchar(100) NOT NULL,
+                        					cfm_value longtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT '',
+                        					PRIMARY KEY (id)
+                        				) DEFAULT CHARACTER SET utf8 COLLATE utf8_general_ci;
+                        			";
+
+                        			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+                        			dbDelta( $cfm_shows_structure );
+								}
 
 								wp_redirect( admin_url( 'admin.php?page=cfm-hosting-credentials&response=1' ) );
 

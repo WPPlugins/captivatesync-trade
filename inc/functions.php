@@ -1661,3 +1661,19 @@ if ( ! function_exists( 'cfm_update_transcript' ) ) :
 
 	}
 endif;
+
+/**
+ * Modify episodes permalink depending on index page
+ *
+ */
+add_filter( 'post_type_link', function ( $post_link, $post, $leavename, $sample ) {
+	if ( $post->post_type == 'captivate_podcast' ) {
+
+		$cfm_show_id = get_post_meta( $post->ID, 'cfm_show_id', true );
+		$cfm_show_page = cfm_get_show_page( $cfm_show_id, 'slug' );
+
+		$post_link = get_bloginfo( 'url' ) . '/' . $cfm_show_page . '/' . $post->post_name;
+	}
+
+	return $post_link;
+}, 999, 4 );

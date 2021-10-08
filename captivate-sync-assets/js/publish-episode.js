@@ -1,3 +1,5 @@
+Dropzone.autoDiscover = false;
+
 jQuery( document ).ready(
 	function($) {
 
@@ -25,7 +27,7 @@ jQuery( document ).ready(
 		media_duration = $( 'input[name=media_duration]' ),
 		player         = document.getElementById( 'audio-player' );
 
-		Dropzone.options.podcastDropzone = {
+		$('#podcast-dropzone').dropzone({
 			autoProcessQueue: true,
 			uploadMultiple: false,
 			parallelUploads: 1,
@@ -129,16 +131,15 @@ jQuery( document ).ready(
 					'success',
 					function( file, response ) {
 
-						var returned_media	= JSON.parse( response ),
-							media           = returned_media.media.id,
-							file_url        = media.media_url,
+						var media           = response['media'],
+							file_url        = media['media_url'],
 							filename        = file.name;
 
 						media_url.val( file_url );
-						media_id.val( media.id );
-						media_size.val( media.media_size );
-						media_duration.val( media.media_duration );
-						media_type.val( media.media_type );
+						media_id.val( media['id'] );
+						media_size.val( media['media_size'] );
+						media_duration.val( media['media_duration'] );
+						media_type.val( media['media_type'] );
 						$( 'input[name=media_id]' ).trigger( 'change' );
 
 						$( '#cfm-episode-upload-preloader .cfm-episode-upload-message' ).html( ' <p><span class="text-success"><i class="fas fa-check"></i></span> Successfully uploaded media file <strong>' + filename + '</strong> to this episode</p>' );
@@ -148,7 +149,7 @@ jQuery( document ).ready(
 
 						// show uploaded audio.
 						$( '.cfm-field.cfm-episode-audio' ).show();
-						$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).append( filename );
+						$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).html( '<i class="fas fa-file-audio"></i> ' + filename );
 						$( '#audio-player source' ).prop( 'src', file_url );
 						player.load();
 
@@ -184,7 +185,7 @@ jQuery( document ).ready(
 				);
 
 			}
-		};
+		});
 
 		$( '#upload-skip' ).click(
 			function () {
@@ -228,10 +229,10 @@ jQuery( document ).ready(
 			'#audio-replace',
 			function(e) {
 				if ( this.checked ) {
-					$( '#upload-audio' ).show();
-				} else {
-					$( '#upload-audio' ).hide();
-				}
+                    $( '.cfm-field.cfm-episode-audio-upload, #cfm-episode-uploader, #upload-audio' ).show();
+                } else {
+                    $( '.cfm-field.cfm-episode-audio-upload, #cfm-episode-uploader, #upload-audio' ).hide();
+                }
 
 				// reset uploader.
 				Dropzone.forElement( "#podcast-dropzone" ).removeAllFiles( true );
@@ -443,6 +444,7 @@ jQuery( document ).ready(
 								$( '#episode-artwork-width' ).val( media_attachment.width );
 								$( '#episode-artwork-height' ).val( media_attachment.height );
 								$( '#episode-artwork-type' ).val( media_attachment.mime );
+								$( '#episode-artwork-filesize' ).val( media_attachment.filesizeInBytes );
 
 								$( '#episode-artwork' ).trigger( 'change' );
 							}
@@ -624,9 +626,10 @@ jQuery( document ).ready(
 					artwork_width = $( '#episode-artwork-width' ).val(),
 					artwork_height = $( '#episode-artwork-height' ).val(),
 					artwork_type = $( '#episode-artwork-type' ).val();
-				if ( artwork_id != '' && ( artwork_width != artwork_height || artwork_width < 1400 || artwork_height < 1400 || ( artwork_type != "image/jpeg" && artwork_type != "image/jpg" && artwork_type != "image/png" ) ) ) {
+					artwork_filesize = $( '#episode-artwork-filesize' ).val();
+				if ( artwork_id != '' && ( artwork_width != artwork_height || ( artwork_width < 1400 || artwork_width > 3000 ) || ( artwork_height < 1400 || artwork_height > 3000 ) || artwork_filesize > 500000 || ( artwork_type != "image/jpeg" && artwork_type != "image/jpg" && artwork_type != "image/png" ) ) ) {
 					if ( ! $( '#upload-artwork-error' ).length ) {
-						$( '<div id="upload-artwork-error" class="cfm-field-error-text mb-4">Your artwork must be a square jpeg/png minimum of 1400x1400 pixels.</div>' ).insertAfter( '.cfm-artwork-upload' );
+						$( '<div id="upload-artwork-error" class="cfm-field-error-text mb-4">Your artwork must be a square jpeg/png minimum of 1400x1400 pixels in size (max 3000x3000) and less than 500kb in filesize.</div>' ).insertAfter( '.cfm-artwork-upload' );
 					}
 					errors += 1;
 				}
@@ -1094,7 +1097,10 @@ jQuery( document ).ready(
 					$( '.cfm-field.cfm-episode-audio-upload' ).hide();
 					$( '.cfm-field.cfm-episode-audio' ).show();
 					$( '.cfm-field.cfm-episode-audio-replace' ).show();
-					$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).append(filename);
+					$( '.cfm-field.cfm-episode-audio .uploaded-audio-name' ).html( '<i class="fas fa-file-audio"></i> ' + filename );
+					$( '#audio-player source' ).prop( 'src', media_url_local );
+					player.load();
+
 					$( '#cfm-episode-details .cfm-submit button[name=episode_publish]' ).prop( 'disabled', false );
 				}
 
@@ -1140,15 +1146,13 @@ jQuery( document ).ready(
 
 			}
 
-			if( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, edit_episode_screens) !== -1 ) {
+			if ( $.inArray( cfmsync.CFMH_CURRENT_SCREEN, edit_episode_screens) !== -1 ) {
 
-				var form_id = 'cfm-form-publish-episode',
-					submit_action = cfm_get_url_vars()["action"],
-					response = cfm_get_url_vars()["response"],
+				var submit_action = cfm_get_url_vars()["action"],
 					eid = cfm_get_url_vars()["eid"];
 
 				// LOCALSTORAGE - clear all
-				if ('published' == submit_action && '2' == response) {
+				if ('published' == submit_action) {
 					// local-storage.js
 					var key = cfmsync.CFMH_SHOWID + '_cfm-form-publish-episode_save_storage';
 					localStorage.removeItem(key);

@@ -30,9 +30,10 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 	$artwork_url     = ( $artwork_url ) ? $artwork_url : cfm_get_show_info( $show_id, 'artwork' );
 	$featured_image  = get_the_post_thumbnail_url( $episode_id, 'medium' );
 
-	$artwork_width   = get_post_meta( $episode_id, 'cfm_episode_artwork_width', true );
-	$artwork_height  = get_post_meta( $episode_id, 'cfm_episode_artwork_height', true );
-	$artwork_type    = get_post_meta( $episode_id, 'cfm_episode_artwork_type', true );
+	$artwork_width   	 = get_post_meta( $episode_id, 'cfm_episode_artwork_width', true );
+	$artwork_height  	 = get_post_meta( $episode_id, 'cfm_episode_artwork_height', true );
+	$artwork_type    	 = get_post_meta( $episode_id, 'cfm_episode_artwork_type', true );
+	$artwork_filesize    = get_post_meta( $episode_id, 'cfm_episode_artwork_filesize', true );
 
 	$post_title      = get_the_title( $episode_id );
 	$post_name       = get_post_field( 'post_name', $episode_id );
@@ -167,6 +168,7 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 												<input type="hidden" name="episode_artwork_width" id="episode-artwork-width" value="<?php echo esc_attr( $artwork_width ); ?>" class="regular-text" />
 												<input type="hidden" name="episode_artwork_height" id="episode-artwork-height" value="<?php echo esc_attr( $artwork_height ); ?>" class="regular-text" />
 												<input type="hidden" name="episode_artwork_type" id="episode-artwork-type" value="<?php echo esc_attr( $artwork_type ); ?>" class="regular-text" />
+												<input type="hidden" name="episode_artwork_filesize" id="episode-artwork-filesize" value="<?php echo esc_attr( $artwork_filesize ); ?>" class="regular-text" />
 
 										</div>
 
@@ -370,7 +372,7 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 										<?php endif; ?>
 
 										<div class="cfm-field cfm-field-list-check cfm-episode-website-categories mt-4">
-											<label for="website_category">WEBSITE CATEGORIES <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Categoires."></i></label>
+											<label for="website_category">WEBSITE CATEGORIES <i class="fal fa-info-circle pl-2 cfmsync-tooltip" aria-hidden="true" title="" data-placement="bottom" data-original-title="Website Categories."></i></label>
 
 											<div class="cfm-website-categories-wrap">
 												<?php

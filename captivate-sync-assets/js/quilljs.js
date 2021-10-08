@@ -51,8 +51,8 @@ jQuery(document).ready(function($){
 		var form = document.querySelector( '#cfm-form-publish-episode' );
 
 		form.onsubmit = function() {
-			var ql_editor = document.querySelector( quill_container ),
-				ql_html = ql_editor.children[0].innerHTML;
+			var ql_editor = $(quill_container),
+				ql_html = ql_editor.find('.ql-editor').html();
 
 			// Populate hidden form on submit.
 			var ql_post_content = document.querySelector( 'textarea[name=post_content]' );
@@ -62,8 +62,8 @@ jQuery(document).ready(function($){
 		quill.on(
 			'text-change',
 			function(delta, source) {
-				var ql_editor = document.querySelector( quill_container ),
-					ql_html = ql_editor.children[0].innerHTML;
+				var ql_editor = $(quill_container),
+					ql_html = ql_editor.find('.ql-editor').html();
 
 				if ( ql_html != '' && ql_html != '<p><br></p>' ) {
 					$( '#cfm-field-wpeditor' ).removeClass( 'cfm-field-error' );
@@ -187,12 +187,12 @@ jQuery(document).ready(function($){
 		snippet_quill.on(
 			'text-change',
 			function(delta, source) {
-				var myEditor = document.querySelector( quill_snippet_container ),
-				html = myEditor.children[0].innerHTML;
+				var ql_editor = $(quill_snippet_container),
+				ql_html = ql_editor.find('.ql-editor').html();
 
 				$( '#snippet_content' ).html(html);
 
-				if ( html != '' && html != '<p><br></p>' ) {
+				if ( ql_html != '' && ql_html != '<p><br></p>' ) {
 					$( '#cfm-snippet-ql-editor' ).removeClass( 'cfm-field-error' );
 					$( '.cfm-snippet-create .ql-toolbar.ql-snow' ).removeClass( 'cfm-field-error' );
 					$( '#snippet_content-error' ).remove();

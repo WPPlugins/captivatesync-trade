@@ -431,6 +431,38 @@ jQuery( document ).ready( function( $ ) {
 
     });
 
+    /**
+	 * Clear publish saved data
+	 */
+	$(document).on( 'click', '.cfm-show-wrap .cfm-clear-publish-data', function(e) {
+
+		e.preventDefault();
+
+		var $this = $(this),
+			s_id = $this.closest( ".cfm-show-wrap" ).prop('id'),
+			show_id = s_id.split('_')[1];
+
+		if ( confirm( "Are you sure you want to clear the publish episode auto-save data on this show? All fields on publish episode screen for this show will be emptied." ) ) {
+
+			// LOCALSTORAGE local-storage.js - clear.
+			var key = show_id + '_cfm-form-publish-episode_save_storage';
+			localStorage.removeItem(key);
+
+			// LOCALSTORAGE custom - clear.
+			localStorage.removeItem(show_id + '_featured_image_url_local');
+			localStorage.removeItem(show_id + '_post_content_wp_local');
+			localStorage.removeItem(show_id + '_shownotes_local');
+			localStorage.removeItem(show_id + '_shownotes_local_html');
+
+			cfmsync_toaster('success', 'Publish episode data cleared successfully.');
+			$this.blur();
+
+		}
+
+		e.preventDefault();
+
+    });
+
 	$.fn.disableFields = function(field_attr) {
 
 		if (field_attr != "") {

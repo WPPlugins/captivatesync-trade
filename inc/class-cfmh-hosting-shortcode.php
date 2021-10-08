@@ -64,13 +64,13 @@ class CFM_Hosting_Shortcode  {
 					$post_id = get_the_ID();
 					$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
 					$featured_image_class = has_post_thumbnail( $post_id ) && ( $a['image'] == 'left' || $a['image'] == 'right' ) && $a['layout'] == 'list' ? ' cfm-has-image-beside' : '';
-					$player = '<div class="cfm-episode-player"><div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden; border: 1px solid #d6d6d6;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div></div>';
+					$player = '<div class="cfm-episode-player"><div style="width: 100%; height: 200px; margin-bottom: 20px; border-radius: 6px; overflow:hidden;"><iframe style="width: 100%; height: 200px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/' . $cfm_episode_id . '"></iframe></div></div>';
 
 					$output .= '<div class="cfm-episode-wrap' . $featured_image_class . '">';
 
 						// featured image left container start.
 						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' )
-							$output .= '<div class="cfm-episode-image-left"><div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'medium' ) . '</div>';
+							$output .= '<div class="cfm-episode-image-left"><div class="cfm-episode-image"><a href="' . get_permalink() . '">' . get_the_post_thumbnail( $post_id, 'medium' ) . '</a></div>';
 
 						// featured image left container end, content right start.
 						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'left' && $a['layout'] == 'list' )
@@ -82,7 +82,7 @@ class CFM_Hosting_Shortcode  {
 
 						// featured image above title.
 						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'above_title' )
-							$output .= '<div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'large' ) . '</div>';
+							$output .= '<div class="cfm-episode-image"><a href="' . get_permalink() . '">' . get_the_post_thumbnail( $post_id, 'large' ) . '</a></div>';
 
 						// title.
 						if ( $a['title'] == 'show' )
@@ -90,7 +90,7 @@ class CFM_Hosting_Shortcode  {
 
 						// featured image below title.
 						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'below_title' )
-							$output .= '<div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'large' ) . '</div>';
+							$output .= '<div class="cfm-episode-image"><a href="' . get_permalink() . '">' . get_the_post_thumbnail( $post_id, 'large' ) . '</a></div>';
 
 						// player above content.
 						if ( $a['player'] == 'above_content' )
@@ -118,7 +118,7 @@ class CFM_Hosting_Shortcode  {
 
 						// content left end, featured image right container start.
 						if ( has_post_thumbnail( $post_id ) && $a['image'] == 'right' && $a['layout'] == 'list' )
-							$output .= '</div><div class="cfm-episode-image-right"><div class="cfm-episode-image">' . get_the_post_thumbnail( $post_id, 'medium' ) . '</div></div>';
+							$output .= '</div><div class="cfm-episode-image-right"><div class="cfm-episode-image"><a href="' . get_permalink() . '">' . get_the_post_thumbnail( $post_id, 'medium' ) . '</a></div></div>';
 
 					$output .= '</div>';
 

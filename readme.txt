@@ -2,8 +2,8 @@
 Contributors: Kieran McKeefery, Mark Asquith, Captivate Audio Ltd
 Tags: podcast, podcasting, podcaster, itunes, captivate, CaptivateFM, powerpress, blubrry, Buzzsprout, Libsyn
 Requires at least: 4.8.0
-Tested up to: 5.7
-Stable tag: 2.0.6
+Tested up to: 5.8
+Stable tag: 2.0.15
 
 Captivate Sync™ is a WordPress plugin maintained and developed by Captivate, part of the Rebel Base Media family. With our background in Podcast Websites, WordPress development and podcast hosting, hundreds of independent podcasters trust Captivate Sync™ and Captivate to power their podcast brands everyday.
 
@@ -102,6 +102,46 @@ To install Captivate Sync™ manually, please follow these steps:
 2. List of your episodes that are synced to your website.
 
 == Changelog ==
+
+= 2.0.15 =
+* Released on 08/10/2021
+* Bug fix: Audio file upload
+
+= 2.0.14 =
+* Released on 30/09/2021
+* Bug fix: Twitter card not recognizing the featured image
+* New Captivate Player updates
+
+= 2.0.13 =
+* Released on 29/07/2021
+* Shortcode featured image now linked to single episode page
+* Big fix: Not recognizing the episode show notes when Grammarly is enabled
+
+= 2.0.12 =
+* Released on 28/07/2021
+* Updated show settings link
+
+= 2.0.11 =
+* Released on 01/06/2021
+* Bug fix: Artwork file size error not showing if filesize is over 500kb
+
+= 2.0.10 =
+* Released on 27/05/2021
+* Bug fix: Dropzone temporary fix is now removed and fully fixed
+* Small minor fix
+
+= 2.0.9 =
+* Released on 18/05/2021
+* Bug fix: Saving shownotes issue when using WordPress editor
+
+= 2.0.8 =
+* Released on 23/04/2021
+* Added multisite support
+* Auto-save bug fix
+
+= 2.0.7 =
+* Released on 22/04/2021
+* Replace audio bug fix
 
 = 2.0.6 =
 * Released on 01/04/2021

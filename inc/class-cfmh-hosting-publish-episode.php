@@ -56,13 +56,14 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 					$itunes_title = ( isset( $_POST['post_title_check'] ) && isset( $_POST['itunesTitle'] ) ) ? sanitize_text_field( wp_unslash( $_POST['itunesTitle'] ) ) : '';
 					$post_title   = isset( $_POST['post_title'] ) ? sanitize_text_field( wp_unslash( $_POST['post_title'] ) ) : '';
 					$enable_wordpress_editor = isset( $_POST['enable_wordpress_editor'] ) ? sanitize_text_field( wp_unslash( $_POST['enable_wordpress_editor'] ) ) : 'off';
+					$shownotes = $enable_wordpress_editor == 'on' ? wp_filter_post_kses( $_POST['post_content_wp'] ) : wp_filter_post_kses( $_POST['post_content'] );
 
 					// Post data.
 					$post_author = isset( $_POST['post_author'] ) ? sanitize_text_field( wp_unslash( $_POST['post_author'] ) ) : get_current_user_id();
 
 					$post_data = array(
 						'post_title'   => sanitize_text_field( wp_unslash( $post_title ) ),
-						'post_content' => $enable_wordpress_editor == 'on' ? wp_filter_post_kses( $_POST['post_content_wp'] ) : wp_filter_post_kses( $_POST['post_content'] ),
+						'post_content' => wp_unslash( $shownotes ),
 						'post_author'  => (int) $post_author,
 						'post_excerpt'  => wp_unslash( wp_filter_kses( $_POST['post_excerpt'] ) ),
 						'post_type'    => 'captivate_podcast',
@@ -169,6 +170,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 							$artwork_width = sanitize_text_field( wp_unslash( $_POST['episode_artwork_width'] ) );
 							$artwork_height = sanitize_text_field( wp_unslash( $_POST['episode_artwork_height'] ) );
 							$artwork_type = sanitize_text_field( wp_unslash( $_POST['episode_artwork_type'] ) );
+							$artwork_filesize = sanitize_text_field( wp_unslash( $_POST['episode_artwork_filesize'] ) );
 
 							// Upload selected artwork to Captivate.
 							$uploaded_artwork = cfm_upload_file( $artwork_url, sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) );
@@ -177,6 +179,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 							update_post_meta( $post_id, 'cfm_episode_artwork_width', $artwork_width );
 							update_post_meta( $post_id, 'cfm_episode_artwork_height', $artwork_height );
 							update_post_meta( $post_id, 'cfm_episode_artwork_type', $artwork_type );
+							update_post_meta( $post_id, 'cfm_episode_artwork_filesize', $artwork_filesize );
 							update_post_meta( $post_id, 'cfm_episode_artwork', $uploaded_artwork );
 						}
 
@@ -293,7 +296,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						}
 
 						$episode_info['title']     = $post_title;
-						$episode_info['shownotes'] = wp_unslash( wp_filter_post_kses( $_POST['post_content'] ) );
+						$episode_info['shownotes'] = wp_unslash( $shownotes );
 						$episode_info['date']      = $post_datetime;
 						$episode_info['via_sync']  = true;
 
