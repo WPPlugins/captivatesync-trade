@@ -127,7 +127,7 @@ class CFM_Hosting_Shortcode  {
 			$output .= '</div>';
 
 			// pagination.
-			if ( $a['pagination'] == 'show' )  {
+			if ( $a['pagination'] == 'show' ) {
 
 				$GLOBALS['wp_query']->max_num_pages = $episodes->max_num_pages;
 				$pagination = get_the_posts_pagination( array(

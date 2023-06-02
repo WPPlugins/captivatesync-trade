@@ -144,6 +144,8 @@ jQuery( document ).ready( function( $ ) {
 
 		e.preventDefault();
 
+		$this = $(this);
+
 		let selectedShows = [];
 
 		$.each($("input[name='showsToSync']:checked"), function(){
@@ -164,7 +166,7 @@ jQuery( document ).ready( function( $ ) {
 
 				$(".cfm_show_selectors input").prop('disabled', true);
 
-				$( '#SyncShows .fa-spinner.hide').removeClass('hide');
+				$this.html('<i class="fas fa-spinner fa-spin"></i> Processing...');
 
 				$( '.cfm-sync-progress' ).html( '<p>Syncing shows and episodes...</p>' ).fadeIn();
 
@@ -175,7 +177,7 @@ jQuery( document ).ready( function( $ ) {
 
 				if(!syncResponse.return) {
 					$( '.cfm-sync-progress' ).html( '<p>Shows already selected successfully.</p>' );
-					$( '#SyncShows .fa-spinner').addClass('hide');
+					$this.html('Select &amp; Sync Shows');
 				} else {
 
 					var totalSuccess = syncResponse.return.length;
@@ -191,7 +193,7 @@ jQuery( document ).ready( function( $ ) {
 		    			}
 	    			}
 
-					$( '#SyncShows .fa-spinner').addClass('hide');
+					$this.html('Select &amp; Sync Shows');
 
 					if ( totalSuccess == 0 ) {
 						$( '.cfm-sync-progress' ).html( '<p>Shows and episodes synced successfully.</p>' );

@@ -193,7 +193,7 @@
 			</div>
 			<div class="modal-footer">
 				<button type="button" class="btn btn-secondary float-left" data-dismiss="modal">Close</button>
-				<button type="button" class="btn btn-primary select-shows" name="selectShows"><i class="hide fas fa-spinner fa-spin"></i> Select &amp; Sync Shows</button>
+				<button type="button" class="btn btn-primary select-shows" name="selectShows">Select &amp; Sync Shows</button>
 			</div>
 		</div>
 	</div>

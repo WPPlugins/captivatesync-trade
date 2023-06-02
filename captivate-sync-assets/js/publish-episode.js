@@ -582,89 +582,96 @@ jQuery( document ).ready(
 		/**
 		 * Submit validation
 		 */
+		$(window).keydown(function(e) {
+			// prevent form submission on enter.
+			if ( e.keyCode == 13 && e.target.tagName.toLowerCase() != 'textarea' ) {
+				e.preventDefault();
+				return false;
+			}
+		});
+
 		var clicked_button = null;
-		$( document ).on(
-			'submit',
-			'#cfm-form-publish-episode',
-			function(e) {
-				var post_title 	 = $( '#post_title' ).val(),
-				shownotes        = $( 'textarea[name=post_content]' ).val(),
-				wordpress_editor_shownotes = tinymce.activeEditor.getContent(),
-				media_id         = $( 'input[name=media_id]' ).val(),
-				errors           = 0;
-				if ( media_id == '' && clicked_button != "episode_draft") {
-					$( '#upload-audio' ).addClass( 'cfm-field-error' );
-					if ( ! $( '#upload-audio-error' ).length ) {
-						$( '<div id="upload-audio-error" class="cfm-field-error-text">You must upload an audio for your episode.</div>' ).insertAfter( '#upload-audio' );
-					}
-					errors += 1;
-				}
-				if ( post_title == '' ) {
-					$( '#post_title' ).addClass( 'cfm-field-error' );
-					if ( ! $( '#post_title-error' ).length ) {
-						$( '<div id="post_title-error" class="cfm-field-error-text">You must enter a title for your episode.</div>' ).insertAfter( '#post_title' );
-					}
-					errors += 1;
-				}
-				if ( ( shownotes == '' || shownotes == '<p><br></p>' ) && $('.cfm-show-captivate-editor').is(":visible") ) {
-					$( '#cfm-field-wpeditor' ).addClass( 'cfm-field-error' );
-					$( '.cfm-show-description .ql-toolbar.ql-snow' ).addClass( 'cfm-field-error' );
-					if ( ! $( '#captivate-shownotes-error' ).length ) {
-						$( '<div id="captivate-shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#cfm-field-wpeditor' );
-					}
-					errors += 1;
-				}
-				if ( wordpress_editor_shownotes == '' && $('.cfm-show-wordpress-editor').is(":visible") ) {
-					$( '#wp-post_content_wp-wrap' ).addClass( 'cfm-field-error' );
-					if ( ! $( '#wp-shownotes-error' ).length ) {
-						$( '<div id="wp-shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#wp-post_content_wp-wrap' );
-					}
-					errors += 1;
-				}
+		$( document ).on('submit', '#cfm-form-publish-episode', function(e) {
 
-				var artwork_id = $( '#episode-artwork-id' ).val(),
-					artwork_width = $( '#episode-artwork-width' ).val(),
-					artwork_height = $( '#episode-artwork-height' ).val(),
-					artwork_type = $( '#episode-artwork-type' ).val();
-					artwork_filesize = $( '#episode-artwork-filesize' ).val();
-				if ( artwork_id != '' && ( artwork_width != artwork_height || ( artwork_width < 1400 || artwork_width > 3000 ) || ( artwork_height < 1400 || artwork_height > 3000 ) || artwork_filesize > 500000 || ( artwork_type != "image/jpeg" && artwork_type != "image/jpg" && artwork_type != "image/png" ) ) ) {
-					if ( ! $( '#upload-artwork-error' ).length ) {
-						$( '<div id="upload-artwork-error" class="cfm-field-error-text mb-4">Your artwork must be a square jpeg/png minimum of 1400x1400 pixels in size (max 3000x3000) and less than 500kb in filesize.</div>' ).insertAfter( '.cfm-artwork-upload' );
-					}
-					errors += 1;
+			var $this = $('#' + clicked_button),
+				$this_html = $this.html();
+
+			$('button[type=submit]').prop('disabled', true);
+			$this.html('<i class="fas fa-spinner fa-spin me-2"></i> Processing...');
+			$('#episode-cancel').addClass('disabled');
+
+			var post_title 	 = $( '#post_title' ).val(),
+			shownotes        = $( 'textarea[name=post_content]' ).val(),
+			wordpress_editor_shownotes = tinymce.activeEditor.getContent(),
+			media_id         = $( 'input[name=media_id]' ).val(),
+			errors           = 0;
+			if ( media_id == '' && clicked_button != "episode_draft") {
+				$( '#upload-audio' ).addClass( 'cfm-field-error' );
+				if ( ! $( '#upload-audio-error' ).length ) {
+					$( '<div id="upload-audio-error" class="cfm-field-error-text">You must upload an audio for your episode.</div>' ).insertAfter( '#upload-audio' );
 				}
-
-				if ( errors > 0 ) {
-
-					$('html, body').animate({
-						scrollTop: $("#cfm-episode-details").offset().top
-					}, 1000);
-
-					return false;
+				errors += 1;
+			}
+			if ( post_title == '' ) {
+				$( '#post_title' ).addClass( 'cfm-field-error' );
+				if ( ! $( '#post_title-error' ).length ) {
+					$( '<div id="post_title-error" class="cfm-field-error-text">You must enter a title for your episode.</div>' ).insertAfter( '#post_title' );
 				}
+				errors += 1;
 			}
-		);
-		$( document ).on(
-			'click',
-			'#episode_draft',
-			function(e) {
-			    clicked_button = 'episode_draft';
+			if ( ( shownotes == '' || shownotes == '<p><br></p>' ) && $('.cfm-show-captivate-editor').is(":visible") ) {
+				$( '#cfm-field-wpeditor' ).addClass( 'cfm-field-error' );
+				$( '.cfm-show-description .ql-toolbar.ql-snow' ).addClass( 'cfm-field-error' );
+				if ( ! $( '#captivate-shownotes-error' ).length ) {
+					$( '<div id="captivate-shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#cfm-field-wpeditor' );
+				}
+				errors += 1;
 			}
-		);
-		$( document ).on(
-			'click',
-			'#episode_update',
-			function(e) {
-			    clicked_button = 'episode_update';
+			if ( wordpress_editor_shownotes == '' && $('.cfm-show-wordpress-editor').is(":visible") ) {
+				$( '#wp-post_content_wp-wrap' ).addClass( 'cfm-field-error' );
+				if ( ! $( '#wp-shownotes-error' ).length ) {
+					$( '<div id="wp-shownotes-error" class="cfm-field-error-text">You must enter show notes for your episode.</div>' ).insertAfter( '#wp-post_content_wp-wrap' );
+				}
+				errors += 1;
 			}
-		);
-		$( document ).on(
-			'click',
-			'#episode_publish',
-			function(e) {
-			    clicked_button = 'episode_publish';
+
+			var artwork_id = $( '#episode-artwork-id' ).val(),
+				artwork_width = $( '#episode-artwork-width' ).val(),
+				artwork_height = $( '#episode-artwork-height' ).val(),
+				artwork_type = $( '#episode-artwork-type' ).val();
+				artwork_filesize = $( '#episode-artwork-filesize' ).val();
+			if ( artwork_id != '' && ( artwork_width != artwork_height || ( artwork_width < 1400 || artwork_width > 3000 ) || ( artwork_height < 1400 || artwork_height > 3000 ) || artwork_filesize > 500000 || ( artwork_type != "image/jpeg" && artwork_type != "image/jpg" && artwork_type != "image/png" ) ) ) {
+				if ( ! $( '#upload-artwork-error' ).length ) {
+					$( '<div id="upload-artwork-error" class="cfm-field-error-text mb-4">Your artwork must be a square jpeg/png minimum of 1400x1400 pixels in size (max 3000x3000) and less than 500kb in filesize.</div>' ).insertAfter( '.cfm-artwork-upload' );
+				}
+				errors += 1;
 			}
-		);
+
+			if ( errors > 0 ) {
+
+				$('html, body').animate({
+					scrollTop: $("#cfm-episode-details").offset().top
+				}, 1000);
+
+				$('button[type=submit]').prop('disabled', false);
+				$('#episode-cancel').removeClass('disabled');
+				$this.html($this_html);
+
+				return false;
+			}
+		});
+		$( document ).on('click', '#episode_draft', function(e) {
+		    clicked_button = 'episode_draft';
+		    $('input[name="submit_action"]').val('draft');
+		});
+		$( document ).on('click', '#episode_update', function(e) {
+		    clicked_button = 'episode_update';
+		    $('input[name="submit_action"]').val('update');
+		});
+		$( document ).on('click', '#episode_publish', function(e) {
+		    clicked_button = 'episode_publish';
+		    $('input[name="submit_action"]').val('publish');
+		});
 
 		$( document ).on(
 			'keyup',

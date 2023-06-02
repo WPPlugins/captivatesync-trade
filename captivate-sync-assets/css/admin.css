@@ -4103,9 +4103,6 @@ EPISODE PUBLISH
 #cfm-field-wpeditor-long-description {
   height: 340px !important; }
 
-#cfm-snippet-ql-editor {
-  height: 300px !important; }
-
 .cfm-timepicker .dropdown-menu {
   height: 200px;
   overflow-y: auto; }

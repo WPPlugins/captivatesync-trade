@@ -43,8 +43,20 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
 				if ( isset( $_POST['show_id'] ) ) {
 
+					$submit_action = 'draft';
+
+					if ( isset( $_POST['submit_action'] ) && 'draft' == $_POST['submit_action'] ) {
+						$submit_action = 'draft';
+					}
+					if ( isset( $_POST['submit_action'] ) && 'update' == $_POST['submit_action'] ) {
+						$submit_action = 'update';
+					}
+					if ( isset( $_POST['submit_action'] ) && 'publish' == $_POST['submit_action'] ) {
+						$submit_action = 'publish';
+					}
+
 					// required fields.
-					if ( '' == $_POST['media_id'] && ! isset( $_POST['episode_draft'] ) ) {
+					if ( '' == $_POST['media_id'] && 'draft' != $submit_action ) {
 						++$errors; }
 					if ( '' == $_POST['post_title'] ) {
 						++$errors; }
@@ -82,7 +94,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						$post_data['post_status'] = 'publish';
 						$episode_info['status']  = 'Published';
 					}
-					if ( isset( $_POST['episode_draft'] ) ) {
+					if ( 'draft' == $submit_action ) {
 						$post_data['post_status'] = 'draft';
 						$episode_info['status']  = 'Draft';
 					}
@@ -100,14 +112,16 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
 					// Insert the post into the database if no error.
 					if ( $errors > 0 ) {
-						if ( ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) && 0 != $post_id ) {
+						if ( ( 'update' == $submit_action || 'draft' == $submit_action ) && 0 != $post_id ) {
 							wp_redirect( admin_url( 'admin.php?page=cfm-hosting-edit-episode&show_id=' . sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) . "&eid={$post_id}&response=1" ) );
 						} else {
 							wp_redirect( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=1' ) );
 						}
-					} else {
+					}
+					else {
 
 						$cfm_episode_id = get_post_meta( $post_id, 'cfm_episode_id', true );
+						$auth_token = get_transient( 'cfm_authentication_token' );
 
 						if ( 0 != $post_id ) {
 							$post_data['ID'] = $post_id;
@@ -300,7 +314,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 						$episode_info['date']      = $post_datetime;
 						$episode_info['via_sync']  = true;
 
-						if ( $cfm_episode_id && ( isset( $_POST['episode_update'] ) || isset( $_POST['episode_draft'] ) ) ) {
+						if ( $cfm_episode_id && ( 'update' == $submit_action || 'draft' == $submit_action ) ) {
 
 							$response = wp_remote_request(
 								CFMH_API_URL . '/episodes/' . $cfm_episode_id,
@@ -309,7 +323,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 									'body'    => $episode_info,
 									'method'  => 'PUT',
 									'headers' => array(
-										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+										'Authorization' => 'Bearer ' . $auth_token,
 									),
 								)
 							);
@@ -353,7 +367,7 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 									'timeout' => 500,
 									'body'    => $episode_info,
 									'headers' => array(
-										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
+										'Authorization' => 'Bearer ' . $auth_token,
 									),
 								)
 							);
@@ -399,7 +413,8 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 
 						}
 					}
-				} else {
+				}
+				else {
 					wp_redirect( admin_url( 'admin.php?page=cfm-hosting-publish-episode&response=5' ) );
 				}
 			}
@@ -503,218 +518,6 @@ if ( ! class_exists( 'CFMH_Hosting_Publish_Episode' ) ) :
 				endif;
 
 			}
-
-			wp_die();
-		}
-
-		/**
-		 * Manage snippets
-		 *
-		 * @since 2.0.0
-		 * @return string
-		 */
-		public static function manage_snippets() {
-
-			$output .= '';
-
-			if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], '_cfm_nonce' ) ) {
-
-				$show_id = ( '' != $_POST['show_id'] ) ? sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) : '';
-
-				$snippets = cfm_get_snippets( $show_id, 'snippets' );
-				$snippets_count = cfm_get_snippets( $show_id, 'count' );
-				$html_create_btn = ( $snippets_count < 5 ) ? '<button class="btn btn-light cfm-snippet-edit" data-id=""><i class="fal fa-plus"></i><span> Create</span></button>' : '';
-
-				$output .= '<div class="row align-items-center mb-4"><div class="col-sm-9 cfm-snippets-count"><span>You are currently using ' . esc_html( $snippets_count ) . ' / 5 of your snippets allowance.</span></div><div class="col-sm-3 text-right">' . $html_create_btn . '</div></div>';
-
-				if ( $snippets_count > 0 ) {
-					foreach ( $snippets as $s ) {
-						$delete_nonce = wp_create_nonce( 'delete_snippet_' . $s->id );
-						$output .= '<div id="snippet-' . esc_attr( $s->id ). '" class="row align-items-center pt-2 pb-2"><div class="col-sm-8"><p>' . esc_html( $s->title ) . '</p></div><div class="col-sm-4 text-right"><button class="btn btn-light cfm-snippet-edit" data-id="' . esc_attr( $s->id ) . '" data-title="' . esc_attr( $s->title ) . '" data-content="' . esc_attr( $s->snippet ) . '"><i class="fal fa-edit"></i><span> Edit</span></button><button class="btn btn-outline-danger cfm-snippet-delete ml-2" data-nonce="' . esc_attr( $delete_nonce ) . '" data-id="' . esc_attr( $s->id ) . '"><i class="fal fa-trash-alt"></i></button></div></div>';
-					}
-				}
-				else {
-					$output .= '<div class="cfm-snippets-empty text-center pt-5 pb-5 mt-5 mb-5"><p>You currently have no snippets</p>';
-					$output .= '<button class="btn btn-light cfm-snippet-edit" data-id=""><span>Create Your First</span></button></div>';
-				}
-			}
-
-			echo $output;
-
-			wp_die();
-		}
-
-		/**
-		 * Create/edit snippets
-		 *
-		 * @since 2.0.0
-		 * @return string
-		 */
-		public static function edit_snippet() {
-
-			$output = 'error';
-			$snippet_update_api = 'error';
-
-			if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], '_cfm_nonce' ) ) {
-
-				$show_id = ( '' != $_POST['show_id'] ) ? sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) : '';
-				$snippet_id = ( '' != $_POST['snippet_id'] ) ? sanitize_text_field( wp_unslash( $_POST['snippet_id'] ) ) : '';
-				$snippet_title = sanitize_text_field( wp_unslash( $_POST['snippet_title'] ) );
-				$snippet_content = wp_unslash( wp_filter_post_kses( $_POST['snippet_content'] ) );
-				$snippet_textarea = wp_unslash( wp_filter_post_kses( $_POST['snippet_textarea'] ) );
-
-				$snippets = cfm_get_snippets( $show_id, 'snippets' );
-				$snippets_count = cfm_get_snippets( $show_id, 'count' );
-
-				$snippet_info = array();
-				$snippet_info['title'] = $snippet_title;
-				$snippet_info['snippet'] = $snippet_content;
-
-				if ( '' === $show_id || '' == $snippet_title || '' == $snippet_textarea || '<p><br></p>' == $snippet_textarea ) {
-					// terminate if no show id or empty required fields.
-					$output = 'req_fields';
-				}
-				else {
-					// terminate if max snippets reached on insert.
-					if ( '' === $snippet_id && $snippets_count >= 5 ) {
-						$output = 'max_snippets_reached';
-					}
-					else {
-
-						if ( '' === $snippet_id ) {
-
-							// insert snippet.
-							$insert_snippet = wp_remote_post(
-								CFMH_API_URL . '/shows/' . $show_id . '/snippets/',
-								array(
-									'timeout' => 500,
-									'body'    => $snippet_info,
-									'headers' => array(
-										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-									),
-								)
-							);
-
-							// Debugging.
-							if ( cfm_is_debugging_on() ) {
-								$log_date = date( 'Y-m-d H:i:s', time() );
-								$txt = '**CREATE SNIPPET - ' . $log_date . '**' . PHP_EOL . print_r( $insert_snippet, true ) . '**END CREATE SNIPPET**';
-								$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
-							}
-
-							if ( ! is_wp_error( $insert_snippet ) && 'Unauthorized' !== $insert_snippet['body'] && is_array( $insert_snippet ) ) {
-
-								$snippet_update_api = 'success';
-							}
-
-						}
-						else {
-							// edit snippet.
-							$snippet_info['id'] = $snippet_id;
-							$update_snippet = wp_remote_request(
-								CFMH_API_URL . '/shows/' . $show_id . '/snippets/' . $snippet_id,
-								array(
-									'timeout' => 500,
-									'body'    => $snippet_info,
-									'method'  => 'PUT',
-									'headers' => array(
-										'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-									),
-								)
-							);
-
-							// Debugging.
-							if ( cfm_is_debugging_on() ) {
-								$log_date = date( 'Y-m-d H:i:s', time() );
-								$txt = '**EDIT SNIPPET - ' . $log_date . '**' . PHP_EOL . print_r( $update_snippet, true ) . '**END EDIT SNIPPET**';
-								$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
-							}
-
-							if ( ! is_wp_error( $update_snippet ) && 'Unauthorized' !== $update_snippet['body'] && is_array( $update_snippet ) ) {
-
-								$snippet_update_api = 'success';
-							}
-						}
-
-						if ( 'success' == $snippet_update_api ) {
-							$output = 'success';
-						}
-					}
-				}
-			}
-
-			echo $output;
-
-			wp_die();
-		}
-
-		public static function delete_snippet() {
-
-			$output = 'error';
-
-			$show_id = ( '' != $_POST['show_id'] ) ? sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) : '';
-			$snippet_id = ( '' != $_POST['snippet_id'] ) ? sanitize_text_field( wp_unslash( $_POST['snippet_id'] ) ) : '';
-
-			if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], 'delete_snippet_' . $snippet_id ) ) {
-
-				$delete_snippet = wp_remote_request(
-					CFMH_API_URL . '/shows/' . $show_id . '/snippets/' . $snippet_id,
-					array(
-						'timeout' => 500,
-						'method'  => 'DELETE',
-						'headers' => array(
-							'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-						),
-					)
-				);
-
-				// Debugging.
-				if ( cfm_is_debugging_on() ) {
-					$log_date = date( 'Y-m-d H:i:s', time() );
-					$txt = '**DELETE SNIPPET - ' . $log_date . '** ' . PHP_EOL . print_r( $delete_snippet, true ) . '**END DELETE SNIPPET**';
-					$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
-				}
-
-				if ( ! is_wp_error( $delete_snippet ) && 'Unauthorized' != $delete_snippet['body'] && is_array( $delete_snippet ) ) {
-
-					$output = 'success';
-
-				}
-			}
-
-			echo $output;
-
-			wp_die();
-		}
-
-		public static function ql_load_snippets() {
-
-			$json['output'] = 'error';
-
-			if ( isset( $_POST['_nonce'] ) && wp_verify_nonce( $_POST['_nonce'], '_cfm_nonce' ) ) {
-
-				$show_id = ( '' != $_POST['show_id'] ) ? sanitize_text_field( wp_unslash( $_POST['show_id'] ) ) : '';
-
-				$ql_toolbar_snippets = cfm_get_snippets( $show_id, 'snippets' );
-				$ql_toolbar_snippets_count = cfm_get_snippets( $show_id, 'count' );
-
-				if ( $ql_toolbar_snippets_count > 0 ) {
-					foreach ( $ql_toolbar_snippets as $s ) {
-						$ql_snippets .= '<option value="' . esc_attr( $s->snippet ) . '">' . esc_attr( $s->title ) . '</option>';
-						$ql_snippets2 .= '<span tabindex="0" role="button" class="ql-picker-item" data-value="' . esc_attr( $s->snippet ) . '" data-label="' . esc_attr( $s->title ) . '"></span>';
-					}
-				}
-
-				$json['output'] = 'success';
-				$json['ql_snippets'] = $ql_snippets;
-				$json['ql_snippets2'] = $ql_snippets2;
-			}
-
-			if ( ! empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) == 'xmlhttprequest' ) {
-				$output = json_encode( $json );
-			}
-
-			echo $output;
 
 			wp_die();
 		}

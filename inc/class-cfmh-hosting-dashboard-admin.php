@@ -554,9 +554,13 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 				if ( isset( $_POST['show_id'] ) && isset( $_POST['page_id'] ) ) {
 
+					$page_id =  sanitize_text_field( wp_unslash( $_POST['page_id'] ) );
+
 					$index_page_info = array();
 
-					$index_page_info['captivate_sync_url'] = get_permalink( $_POST['page_id'] );
+					$sync_slug = ( $page_id != '0' ) ? get_bloginfo( 'url' ) . '/' . get_post_field( 'post_name', $page_id ) . '/' : get_bloginfo( 'url' ) . '/captivate-podcast/';
+
+					$index_page_info['captivate_sync_url'] = $sync_slug;
 
 					$update_index_page = wp_remote_request(
 						CFMH_API_URL . '/shows/' . $_POST['show_id'] . '/sync/url',
@@ -579,7 +583,7 @@ if ( ! class_exists( 'CFMH_Hosting_Dashboard_Admin' ) ) :
 
 					if ( ! is_wp_error( $update_index_page ) && 'Unauthorized' != $update_index_page['body'] && is_array( $update_index_page ) ) {
 
-						cfm_update_show_info( $_POST['show_id'], 'index_page', $_POST['page_id'] );
+						cfm_update_show_info( $_POST['show_id'], 'index_page', $page_id );
 
 						$output = 'success';
 

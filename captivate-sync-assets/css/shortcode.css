@@ -17,7 +17,7 @@
 .cfm-episodes-grid .cfm-episode-wrap {
 	height: auto;
 	padding: 0 15px;
-	display: inline-block
+	display: inline-block;
 	width: 33.33%;
 	flex: 0 1 33.33%;
 	margin-bottom: 30px;

@@ -97,6 +97,8 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 						<input type="hidden" name="media_size" value="<?php echo esc_attr( $media_size ); ?>">
 						<input type="hidden" name="media_duration" value="<?php echo esc_attr( $media_duration ); ?>">
 
+						<input type="hidden" name="submit_action" value="draft">
+
 						<?php
 						$response = isset( $_GET['response'] ) ? sanitize_text_field( wp_unslash( $_GET['response'] ) ) : 0;
 
@@ -592,7 +594,7 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 															<button type="button" class="btn-number input-group-text decrease" disabled="disabled" data-type="minus" data-field="itunesEpisodeSeason">-</button>
 														</span>
 
-														<input type="text" id="itunesEpisodeSeason" name="itunesEpisodeSeason" min="0" max="1000" value="<?php echo ( $itunes_season ) ? esc_attr( $itunes_season ) : '0'; ?>" class="form-control input-number">
+														<input type="text" id="itunesEpisodeSeason" name="itunesEpisodeSeason" min="0" max="5000" value="<?php echo ( $itunes_season ) ? esc_attr( $itunes_season ) : '0'; ?>" class="form-control input-number">
 
 														<span class="input-btn-right input-group-append">
 															<button type="button" class="btn-number input-group-text increase" data-type="plus" data-field="itunesEpisodeSeason">+</button>
@@ -617,7 +619,7 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 															<button type="button" class="btn-number input-group-text decrease" disabled="disabled" data-type="minus" data-field="itunesEpisodeNumber">-</button>
 														</span>
 
-														<input type="text" id="itunesEpisodeNumber" name="itunesEpisodeNumber" min="0" max="1000" value="<?php echo ( $itunes_number ) ? esc_attr( $itunes_number ) : '0'; ?>" class="form-control input-number">
+														<input type="text" id="itunesEpisodeNumber" name="itunesEpisodeNumber" min="0" max="5000" value="<?php echo ( $itunes_number ) ? esc_attr( $itunes_number ) : '0'; ?>" class="form-control input-number">
 
 														<span class="input-btn-right input-group-append">
 															<button type="button" class="btn-number input-group-text increase" data-type="plus" data-field="itunesEpisodeNumber">+</button>
@@ -726,7 +728,7 @@ if ( ! current_user_can( 'manage_options' ) && (  empty( $user_shows ) || ( ! em
 
 									<div class="col-md-6 order-2 order-md-1">
 										<div class="text-left cfm-submit">
-											<a href="<?php echo esc_url( admin_url( 'admin.php?page=cfm-hosting-podcasts' ) ); ?>" class="btn btn-outline-secondary float-left full-md-button">Cancel</a>
+											<a id="episode-cancel" href="<?php echo esc_url( admin_url( 'admin.php?page=cfm-hosting-podcasts' ) ); ?>" class="btn btn-outline-secondary float-left full-md-button">Cancel</a>
 										</div>
 									</div>
 

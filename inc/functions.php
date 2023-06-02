@@ -270,7 +270,7 @@ if ( ! function_exists( 'cfm_upload_file' ) ) :
 
 		$file_contents = false;
 
-		$file_contents = file_get_contents( $file_path );
+		$file_contents = cfm_image_get_contents( $file_path );
 
 		if ( function_exists( 'finfo' ) ) {
 			$file_info = new finfo( FILEINFO_MIME_TYPE );
@@ -521,6 +521,7 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 							'slug'				 => $captivate_episode->slug,
 							'seo_title'			 => $captivate_episode->seo_title,
 							'seo_description'    => $captivate_episode->seo_description,
+							'episode_private'    => $captivate_episode->episode_private,
 							'transcription_html'    => $captivate_episode->transcription_html,
 							'transcription_file'    => $captivate_episode->transcription_file,
 							'transcription_json'    => $captivate_episode->transcription_json,
@@ -585,6 +586,10 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								} elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
 									$update_post_data['post_status'] = 'future';
 								} else {
+									$update_post_data['post_status'] = 'draft';
+								}
+
+								if ( 1 === $captivate_episodes_data[ $cfm_episode_id ]['episode_private'] ) {
 									$update_post_data['post_status'] = 'draft';
 								}
 
@@ -777,6 +782,10 @@ if ( ! function_exists( 'cfm_sync_shows' ) ) :
 								$post_data['post_status'] = 'draft';
 							}
 
+							if ( 1 === $result['episode_private'] ) {
+								$post_data['post_status'] = 'draft';
+							}
+
 							$inserted_pid = wp_insert_post( $post_data );
 
 							update_post_meta( $inserted_pid, 'cfm_show_id', $result['shows_id'] );
@@ -877,6 +886,7 @@ function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 			'slug'				 	=> $episode->slug,
 			'seo_title'			 	=> $episode->seo_title,
 			'seo_description'    	=> $episode->seo_description,
+			'episode_private'    	=> $episode->episode_private,
 			'transcription_html'    => $episode->transcription_html,
 			'transcription_file'    => $episode->transcription_file,
 			'transcription_json'    => $episode->transcription_json,
@@ -934,6 +944,10 @@ function cfm_sync_wp_episode( $episode_id, $syncKey = false ) {
 
 				if($captivate_episode_data['slug'] && $captivate_episode_data['slug'] !== null && $captivate_episode_data['slug'] !== '0') {
 					$update_post_data['post_name'] = $captivate_episode_data['slug'];
+				}
+
+				if ( 1 === $captivate_episode_data['episode_private'] ) {
+					$update_post_data['post_status'] = 'draft';
 				}
 
 				// Update the post into the database.
@@ -1140,6 +1154,7 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 							'slug'				 => $captivate_episode->slug,
 							'seo_title'			 => $captivate_episode->seo_title,
 							'seo_description'    => $captivate_episode->seo_description,
+							'episode_private'    	=> $captivate_episode->episode_private,
 							'transcription_html'    => $captivate_episode->transcription_html,
 							'transcription_file'    => $captivate_episode->transcription_file,
 							'transcription_json'    => $captivate_episode->transcription_json,
@@ -1215,6 +1230,10 @@ if ( ! function_exists( 'cfm_get_new_episodes' ) ) :
 									} elseif ( 'Scheduled' === $captivate_episodes_data[ $cfm_episode_id ]['status'] ) {
 										$update_post_data['post_status'] = 'future';
 									} else {
+										$update_post_data['post_status'] = 'draft';
+									}
+
+									if ( 1 === $captivate_episodes_data[ $cfm_episode_id ]['episode_private'] ) {
 										$update_post_data['post_status'] = 'draft';
 									}
 
@@ -1495,40 +1514,6 @@ if ( ! function_exists( 'cfm_get_show_author' ) ) :
 	}
 endif;
 
-if ( ! function_exists( 'cfm_get_snippets' ) ) :
-	/**
-	 * Get the snippets from Captivate
-	 *
-	 * @since 2.0.2
-	 * @param $show_id
-	 * @param $return string 'snippets' or 'count'
-	 * @return array snippets or int count
-	 */
-	function cfm_get_snippets( $show_id, $return ) {
-
-		$get_snippets = wp_remote_get(
-			CFMH_API_URL . '/shows/' . $show_id . '/snippets/',
-			array(
-				'timeout' => 500,
-				'headers' => array(
-					'Authorization' => 'Bearer ' . get_transient( 'cfm_authentication_token' ),
-				),
-			)
-		);
-
-		// Debugging.
-		if ( cfm_is_debugging_on() ) {
-			$log_date = date( 'Y-m-d H:i:s', time() );
-			$txt = '**GET SNIPPETS FUNCTION - ' . $log_date . '** ' . PHP_EOL . print_r( $get_snippets, true ) . '**END GET SNIPPETS FUNCTION**';
-			$myfile = file_put_contents( CFMH . '/logs.txt', PHP_EOL . $txt . PHP_EOL , FILE_APPEND | LOCK_EX );
-		}
-
-		$snippets = ! is_wp_error( $get_snippets ) ? json_decode( $get_snippets['body'] ) : array();
-
-		return ( $return == 'count' ) ? count( $snippets ) : $snippets;
-	}
-endif;
-
 if ( ! function_exists( 'cfm_update_transcript' ) ) :
 	/**
 	 * Update transcript on Captivate
@@ -1555,19 +1540,9 @@ if ( ! function_exists( 'cfm_update_transcript' ) ) :
 		if ( is_array( $transcript ) && ! empty( $transcript ) ) {
 
 			$file_contents = false;
-
 			$file_contents = file_get_contents( $transcript['tmp_name'] );
-
-			if ( function_exists( 'finfo' ) ) {
-				$file_info = new finfo( FILEINFO_MIME_TYPE );
-				$mime_type = $file_info->buffer( $file_contents );
-			}
-			else {
-				$file_info = getimagesize( $transcript );
-				$mime_type = $file_info['mime'];
-			}
-
-			$base_name = basename( $transcript[name] );
+			$mime_type = $transcript['type'];
+			$base_name = basename( $transcript['name'] );
 
 			if ( false !== $file_contents ) {
 
@@ -1662,6 +1637,25 @@ if ( ! function_exists( 'cfm_update_transcript' ) ) :
 	}
 endif;
 
+if ( ! function_exists( 'cfm_image_get_contents' ) ) :
+	/**
+	 * file_get_contents replacement for image upload.
+	 *
+	 * @since 2.0.22
+	 *
+	 * @return string
+	 */
+	function cfm_image_get_contents( $url ) {
+		$ch = curl_init();
+		curl_setopt( $ch, CURLOPT_RETURNTRANSFER, 1 );
+		curl_setopt( $ch, CURLOPT_URL, $url );
+		$data = curl_exec( $ch );
+		curl_close( $ch );
+
+		return $data;
+	}
+endif;
+
 /**
  * Modify episodes permalink depending on index page
  *
@@ -1673,6 +1667,7 @@ add_filter( 'post_type_link', function ( $post_link, $post, $leavename, $sample 
 		$cfm_show_page = cfm_get_show_page( $cfm_show_id, 'slug' );
 
 		$post_link = get_bloginfo( 'url' ) . '/' . $cfm_show_page . '/' . $post->post_name;
+		$post_link = user_trailingslashit( $post_link );
 	}
 
 	return $post_link;

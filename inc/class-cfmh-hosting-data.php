@@ -49,10 +49,11 @@ if ( ! class_exists( 'CFMH_Hosting_Data' ) ) :
 				'menu_icon'           => 'dashicons-controls-volumeon',
 				'menu_position'       => 8,
 				'show_in_nav_menus'   => true,
+				'show_in_rest'   	  => true,
 				'publicly_queryable'  => true,
 				'exclude_from_search' => false,
 				'has_archive'         => true,
-				'rewrite'             => array( 'slug' => 'captivate-podcast' ),
+				'rewrite'             => array( 'slug' => 'captivate-podcast', 'with_front' => false ),
 				'supports'            => array( 'title', 'editor', 'author', 'thumbnail', 'excerpt', 'trackbacks', 'custom-fields', 'comments', 'revisions', 'sticky' ),
 			);
 
@@ -81,6 +82,7 @@ if ( ! class_exists( 'CFMH_Hosting_Data' ) ) :
 				'public'            => true,
 				'show_in_nav_menus' => true,
 				'show_admin_column' => true,
+				'show_in_rest'   	=> true,
 				'hierarchical'      => true,
 				'show_tagcloud'     => true,
 				'show_ui'           => true,
@@ -112,6 +114,7 @@ if ( ! class_exists( 'CFMH_Hosting_Data' ) ) :
 				'public'            => true,
 				'show_in_nav_menus' => true,
 				'show_admin_column' => true,
+				'show_in_rest'   	=> true,
 				'hierarchical'      => false,
 				'show_tagcloud'     => true,
 				'show_ui'           => true,
@@ -121,7 +124,7 @@ if ( ! class_exists( 'CFMH_Hosting_Data' ) ) :
 			register_taxonomy( 'captivate_tag', array( 'captivate_podcast' ), $args );
 
 		}
-		
+
 		/**
 		 * Unregister blogging
 		 *

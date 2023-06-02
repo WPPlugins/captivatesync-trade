@@ -156,7 +156,7 @@
 															<div class="row">
 																<div class="col-12">
 																	<div id="clipboard-ep-embed-<?php echo esc_attr( $pid ); ?>" class="border p-3 mt-2">
-																	<?php echo esc_html( '<div style="width: 100%; height: 170px; margin-bottom: 20px; border-radius: 10px; overflow:hidden;"><iframe style="width: 100%; height: 170px;" frameborder="no" scrolling="no" seamless src="https://player.captivate.fm/' . get_post_meta( $pid, 'cfm_episode_id', true ) . '"></iframe></div>' ); ?>
+																	<?php echo esc_html( '<div style="width: 100%; height: 200px; margin-bottom: 20px; border-radius: 6px; overflow:hidden;"><iframe style="width: 100%; height: 200px;" frameborder="no" scrolling="no" seamless src="' . CFMH_PLAYER_URL . '/episode/' . get_post_meta( $pid, 'cfm_episode_id', true ) . '"></iframe></div>' ); ?>
 																	</div>
 																</div>
 															</div>

@@ -2,8 +2,8 @@
 Contributors: Kieran McKeefery, Mark Asquith, Captivate Audio Ltd
 Tags: podcast, podcasting, podcaster, itunes, captivate, CaptivateFM, powerpress, blubrry, Buzzsprout, Libsyn
 Requires at least: 4.8.0
-Tested up to: 5.8
-Stable tag: 2.0.15
+Tested up to: 6.1
+Stable tag: 2.0.22
 
 Captivate Sync™ is a WordPress plugin maintained and developed by Captivate, part of the Rebel Base Media family. With our background in Podcast Websites, WordPress development and podcast hosting, hundreds of independent podcasters trust Captivate Sync™ and Captivate to power their podcast brands everyday.
 
@@ -103,6 +103,40 @@ To install Captivate Sync™ manually, please follow these steps:
 
 == Changelog ==
 
+= 2.0.22 =
+* Released on 01/06/2023
+* Bug fix: Transcript and episode-art upload issue
+* Bug fix: Episode URLs trailing slash issue
+
+= 2.0.21 =
+* Released on 01/11/2022
+* Bug fix: Open Graph image missing
+
+= 2.0.20 =
+* Released on 12/08/2022
+* Bug fix: Transcription output issue when using the text version, changed to html
+
+= 2.0.19 =
+* Released on 27/01/2022
+* Small minor fix
+
+= 2.0.18 =
+* Released on 12/01/2022
+* Snippet editor has been removed from show notes field
+* Improved saving of episode process to avoid duplication
+* Small minor fix
+
+= 2.0.17 =
+* Released on 17/11/2021
+* Excluded episodes from feed and Captivate sites will now set the episode to draft
+* Set show_in_rest to true for block editors post type queries
+* Bug fix: page mapping slug for Captivate feed URLs
+
+= 2.0.16 =
+* Released on 21/10/2021
+* Bug fix: Page mapping conflict with Elementor
+* Bug fix: 404 issue with single episode pages when using custom permalink structure
+
 = 2.0.15 =
 * Released on 08/10/2021
 * Bug fix: Audio file upload
@@ -115,7 +149,7 @@ To install Captivate Sync™ manually, please follow these steps:
 = 2.0.13 =
 * Released on 29/07/2021
 * Shortcode featured image now linked to single episode page
-* Big fix: Not recognizing the episode show notes when Grammarly is enabled
+* Bug fix: Not recognizing the episode show notes when Grammarly is enabled
 
 = 2.0.12 =
 * Released on 28/07/2021

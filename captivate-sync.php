@@ -3,7 +3,7 @@
  Plugin Name:  Captivate Sync&trade;
  Plugin URI:   https://captivate.fm/sync
  Description:  Captivate Sync&trade; is the WordPress podcasting plugin from Captivate.fm. Publish directly from your WordPress site or your Captivate podcast hosting account and stay in-sync wherever you are!
- Version:      2.0.15
+ Version:      2.0.22
  Author:       Captivate Audio Ltd
  Author URI:   https://www.captivate.fm
  **/
@@ -21,11 +21,15 @@ if ( ! defined( 'CFMH_URL' ) ) {
 }
 
 if ( ! defined( 'CFMH_VERSION' ) ) {
-	define( 'CFMH_VERSION', '2.0.15' );
+	define( 'CFMH_VERSION', '2.0.22' );
 }
 
 if ( ! defined( 'CFMH_API_URL' ) ) {
 	define( 'CFMH_API_URL', 'https://api.captivate.fm' );
+}
+
+if ( ! defined( 'CFMH_PLAYER_URL' ) ) {
+	define( 'CFMH_PLAYER_URL', 'https://player.captivate.fm' );
 }
 
 if ( ! defined( 'CFMH_MSP_INTERVAL' ) ) {
@@ -186,7 +190,7 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			add_action( 'init', array( $this, 'publish_missed_scheduled' ), 0 );
 
 			// set show page.
-			add_action( 'pre_get_posts', array( 'CFMH_Hosting_Sync_Front', 'index_page' ) );
+			add_action( 'pre_get_posts', array( 'CFMH_Hosting_Sync_Front', 'index_page' ), 100 );
 
 			// captivate_podcast rewrite slug.
 			add_filter( 'register_post_type_args', array( 'CFMH_Hosting_Sync_Front', 'register_post_type_args' ), 10, 2 );
@@ -198,8 +202,8 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 			// remove captivate_podcast edit link.
 			add_filter( 'edit_post_link', array( 'CFMH_Hosting_Sync_Front', 'edit_post_link' ) );
 
-			// twitter + meta card.
-			add_action( 'wp_head', array( 'CFMH_Hosting_Sync_Front', 'add_meta_card' ), 1 );
+			// meta data.
+			add_action( 'wp_head', array( 'CFMH_Hosting_Sync_Front', 'add_meta_data' ), 1 );
 
 			// rss feed.
 			add_action( 'wp_head', array( 'CFMH_Hosting_Sync_Front', 'add_show_feed_rss' ), 1 );
@@ -255,11 +259,6 @@ if ( ! class_exists( 'CFM_Hosting' ) ) :
 				add_action( 'admin_post_form_publish_episode', array( 'CFMH_Hosting_Publish_Episode', 'publish_episode_save' ) );
 				add_action( 'wp_ajax_add-webcategory', array( 'CFMH_Hosting_Publish_Episode', 'add_webcategory' ) );
 				add_action( 'wp_ajax_add-tags', array( 'CFMH_Hosting_Publish_Episode', 'add_tags' ) );
-
-				add_action( 'wp_ajax_manage-snippets', array( 'CFMH_Hosting_Publish_Episode', 'manage_snippets' ) );
-				add_action( 'wp_ajax_edit-snippet', array( 'CFMH_Hosting_Publish_Episode', 'edit_snippet' ) );
-				add_action( 'wp_ajax_delete-snippet', array( 'CFMH_Hosting_Publish_Episode', 'delete_snippet' ) );
-				add_action( 'wp_ajax_ql-load-snippets', array( 'CFMH_Hosting_Publish_Episode', 'ql_load_snippets' ) );
 
 				// sync show.
 				add_action( 'admin_enqueue_scripts', array( 'CFMH_Hosting_Sync', 'assets' ) );

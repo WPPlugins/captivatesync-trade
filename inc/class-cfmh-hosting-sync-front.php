@@ -207,7 +207,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 					$cfm_episode_media_id = get_post_meta( $post_id, 'cfm_episode_media_id', true );
 
 					if ( $cfm_episode_media_id ) {
-						$output .= '<div class="cfm-player-iframe" style="width: 100%; height: 200px; margin-bottom: 20px; border-radius: 6px; overflow:hidden;"><iframe style="width: 100%; height: 200px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="https://player.captivate.fm/episode/' . $cfm_episode_id . '"></iframe></div>';
+						$output .= '<div class="cfm-player-iframe" style="width: 100%; height: 200px; margin-bottom: 20px; border-radius: 6px; overflow:hidden;"><iframe style="width: 100%; height: 200px;" frameborder="no" scrolling="no" seamless allow="autoplay" src="' . CFMH_PLAYER_URL . '/episode/' . $cfm_episode_id . '"></iframe></div>';
 					} else {
 						if ( is_user_logged_in() ) {
 							$output .= '<div class="cfm-player-iframe" style="width: 100%; margin-bottom: 20px; border-radius: 6px; overflow:hidden; border: 1px solid #d6d6d6;"><div class="cfm-sorry-text">Sorry, there\'s no audio file uploaded to this episode yet.</div></div>';
@@ -246,8 +246,14 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 
                 	if ( ( null != $transcript['transcription_text'] && '' != $transcript['transcription_text'] ) || ( null != $transcript['transcription_html'] && '' != $transcript['transcription_html'] ) ) {
 
-	                    if ( null != $transcript['transcription_text'] && '' != $transcript['transcription_text'] ) {
+	                    if ( null != $transcript['transcription_html'] && '' != $transcript['transcription_html'] ) {
 
+	                    	$html = curl_init( $transcript['transcription_html'] );
+	                        curl_setopt( $html, CURLOPT_RETURNTRANSFER, TRUE );
+	                        curl_setopt( $html, CURLOPT_FOLLOWLOCATION, TRUE );
+	                        curl_setopt( $html, CURLOPT_AUTOREFERER, TRUE );
+	                        $transcript_content = curl_exec( $html );
+	                    } else {
 	                        $array_of_lines = preg_split( '/\r\n|\r|\n/', $transcript['transcription_text'] );
 	                        $transcript_content = '';
 
@@ -262,13 +268,6 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 	                                $transcript_content .= '' != $line ? '<p>' . $line . '</p>' : '';
 	                            }
 	                        }
-
-	                    } else {
-	                        $html = curl_init( $transcript['transcription_html'] );
-	                        curl_setopt( $html, CURLOPT_RETURNTRANSFER, TRUE );
-	                        curl_setopt( $html, CURLOPT_FOLLOWLOCATION, TRUE );
-	                        curl_setopt( $html, CURLOPT_AUTOREFERER, TRUE );
-	                        $transcript_content = curl_exec( $html );
 	                    }
 
 	                    $output .= '<div class="cfm-transcript">';
@@ -368,7 +367,7 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 		 * @since 1.0
 		 * @return string
 		 */
-		public static function add_meta_card() {
+		public static function add_meta_data() {
 
 			if ( is_singular( 'captivate_podcast' ) ) {
 
@@ -383,26 +382,27 @@ if ( ! class_exists( 'CFMH_Hosting_Sync_Front' ) ) :
 				$cfm_episode_artwork   	= get_post_meta( $post_id, 'cfm_episode_artwork', true );
 				$cfm_episode_artwork   	= ( $cfm_episode_artwork ) ? $cfm_episode_artwork : cfm_get_show_info( $cfm_show_id, 'artwork' );
 
-				$cfm_episode_seo_title   = get_post_meta( $post_id, 'cfm_episode_seo_title', true );
-				$cfm_episode_seo_description   = get_post_meta( $post_id, 'cfm_episode_seo_description', true );
+				$og_image 						= ( has_post_thumbnail( $post_id ) ) ? get_the_post_thumbnail_url( $post_id,  'full' ) : $cfm_episode_artwork;
+				$cfm_episode_seo_title   		= get_post_meta( $post_id, 'cfm_episode_seo_title', true );
+				$cfm_episode_seo_description   	= get_post_meta( $post_id, 'cfm_episode_seo_description', true );
 
-				$twitter_image = ( has_post_thumbnail( $post_id ) ) ? get_the_post_thumbnail_url( $post_id,  'full' ) : $cfm_episode_artwork;
-
+				// twitter data.
 				echo '	<meta property="twitter:card" content="player" />' . "\n";
-				echo '	<meta property="twitter:player" content="https://player.captivate.fm/' . esc_attr( $cfm_episode_id ) . '/twitter/">' . "\n";
+				echo '	<meta property="twitter:player" content="' . CFMH_PLAYER_URL . '/episode/' . esc_attr( $cfm_episode_id ) . '/twitter/">' . "\n";
 				echo '	<meta name="twitter:player:width" content="540">' . "\n";
 				echo '	<meta name="twitter:player:height" content="177">' . "\n";
 				echo '	<meta property="twitter:title" content="' . esc_attr($cfm_episode_seo_title ? $cfm_episode_seo_title : $cfm_episode_title ) . '">' . "\n";
 				echo '	<meta property="twitter:description" content="' . esc_attr($cfm_episode_seo_description ? $cfm_episode_seo_description : $cfm_episode_shownotes ) . '">' . "\n";
 				echo '	<meta property="twitter:site" content="@CaptivateAudio">' . "\n";
-				echo '	<meta property="twitter:image" content="' . esc_attr( $twitter_image ) . '" />' . "\n";
+				echo '	<meta property="twitter:image" content="' . esc_attr( $og_image ) . '" />' . "\n";
 
-				if( $cfm_episode_seo_title || $cfm_episode_title ) {
+				// og data.
+				if ( $cfm_episode_seo_title || $cfm_episode_title ) {
 					echo '	<meta property="og:title" content="' . esc_attr($cfm_episode_seo_title ? $cfm_episode_seo_title : $cfm_episode_title ) . '">' . "\n";
 				}
-
 				echo '	<meta property="og:description" content="' . esc_attr($cfm_episode_seo_description ? $cfm_episode_seo_description : $cfm_episode_content . '...' ) . '">' . "\n";
 				echo '	<meta property="description" content="' . esc_attr($cfm_episode_seo_description ? $cfm_episode_seo_description : $cfm_episode_content . '...' ) . '">' . "\n";
+				echo '	<meta property="og:image" content="' . esc_attr( $og_image ) . '" />' . "\n";
 
 			}
 
