@@ -453,6 +453,51 @@ if ( ! class_exists( 'CFMH_Hosting_Front' ) ) :
 		}
 
 		/**
+		 * Embed youtube video to content
+		 *
+		 * @since 3.2.3
+		 * @param string $content  Contents.
+		 * @return string
+		 */
+		public static function embed_episode_video( $content ) {
+
+			$output = '';
+			$post_id   = get_the_ID();
+
+			if ( is_singular( 'captivate_podcast' ) ) {
+
+				$episode_video_enable = CFMH_Hosting_Settings::get_settings( 'episode_video_enable', '' );
+
+				// per show.
+				$cfm_show_id = get_post_meta($post_id, 'cfm_show_id', true);
+				$show_episode_video_enable = cfm_get_show_info( $cfm_show_id, 'episode_video_enable' );
+
+				// output.
+				if ( '1' == $show_episode_video_enable || ( ( '1' != $show_episode_video_enable && '0' != $show_episode_video_enable ) && '1' == $episode_video_enable ) ) {
+					$youtube_video_id = get_post_meta( $post_id, 'cfm_episode_youtube_video_id', true );
+					if ( $youtube_video_id ) {
+						$output .= '<div class="cfm-video-iframe iframe-video">';
+
+						$output .= '<div id="youtube-' . $youtube_video_id . '" class="iframe-video__player">';
+
+						$output .= '<div class="iframe-video__container">';
+
+						$output .= '<iframe id="youtube-player" type="text/html" src="https://www.youtube.com/embed/' . $youtube_video_id . '?autoplay=0" frameborder="0" allow="accelerometer; autoplay; encrypted-media; gyroscope;" allowfullscreen></iframe>';
+
+						$output .= '</div></div></div>';
+					}
+
+				}
+
+				$output .= $content;
+
+			}
+
+			return $output;
+
+		}
+
+		/**
 		 * Modify content output to translate dynamic text
 		 *
 		 * @since 3.0
